@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "hackarton",
+  "project_id": "35fd30af-9451-4fe2-ad42-b306f7756f96"
+}

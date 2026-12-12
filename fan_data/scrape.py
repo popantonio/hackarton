@@ -13,6 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from . import retention
 from .importer import Message, clean_text, parse_timestamp
 from .profiles import ProfileError, load_profile
 
@@ -120,15 +121,17 @@ def _messages(api: CommentThreads, sources: list, salt: bytes):
 
 def _write_csv(destination: Path, messages) -> int:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = NamedTemporaryFile("w", dir=destination.parent, encoding="utf-8", newline="", delete=False)
+    temporary = NamedTemporaryFile("w", dir=destination.parent, prefix=f".{destination.name}.",
+                                  suffix=".tmp", encoding="utf-8", newline="", delete=False)
     path = Path(temporary.name)
     try:
         with temporary as stream:
             writer = csv.writer(stream)
-            writer.writerow(("source_type", "text", "timestamp", "author_hash"))
+            collected_at = retention.utc_now().isoformat()
+            writer.writerow(("source_type", "text", "timestamp", "author_hash", "collected_at"))
             count = 0
             for message in messages:
-                writer.writerow((message.source_type, message.text, message.timestamp, message.author_hash))
+                writer.writerow((message.source_type, message.text, message.timestamp, message.author_hash, collected_at))
                 count += 1
         path.replace(destination)
         return count
@@ -143,24 +146,48 @@ def _setting(name: str) -> str:
     return value
 
 
-def main(argv=None) -> int:
+def _destination(profile_id: str, output: Path | None) -> Path:
+    destination = DATA_DIR / f"{profile_id}.csv"
+    if DATA_DIR.resolve() != DATA_DIR or (output is not None and output.absolute() != destination):
+        raise CollectionError(f"Use the git-ignored collection path {destination}.")
+    return destination
+
+
+def _delete_collection(destination: Path) -> None:
+    destination.unlink(missing_ok=True)
+    for partial in destination.parent.glob(f".{destination.name}.*.tmp"):
+        partial.unlink(missing_ok=True)
+
+
+def _arguments(argv):
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Set YOUTUBE_API_KEY and a secret YOUTUBE_AUTHOR_SALT in the environment. "
-               "Reuse the salt to keep author hashes consistent across collections.",
+        epilog="To collect, set YOUTUBE_API_KEY and a stable, secret YOUTUBE_AUTHOR_SALT. "
+               f"New panels accept data for {retention.RETENTION.days} days from collection. "
+               "For older collector exports, the comment publication date is the earliest "
+               "known collection date. Recollect to use a fresh sample.",
     )
     parser.add_argument("--profile", required=True, help="Festival profile ID")
-    parser.add_argument("--output", type=Path, help="CSV path (default: backend/data/youtube/<profile>.csv)")
-    args = parser.parse_args(argv)
+    parser.add_argument("--output", type=Path, help="Collection path: backend/data/youtube/<profile>.csv")
+    parser.add_argument("--delete", action="store_true", help="Remove this profile's local CSV")
+    return parser.parse_args(argv)
+
+
+def main(argv=None) -> int:
+    args = _arguments(argv)
     api = None
     try:
         profile = load_profile(args.profile)
+        destination = _destination(profile["id"], args.output)
+        if args.delete:
+            _delete_collection(destination)
+            print(f"No collected CSV remains for {profile['id']}.")
+            return 0
         sources = list(_sources(profile))
         if not sources:
             raise CollectionError("This festival profile has no configured YouTube videos or channels.")
         api = CommentThreads(_setting("YOUTUBE_API_KEY"))
         salt = _setting("YOUTUBE_AUTHOR_SALT").encode("utf-8")
-        destination = args.output or DATA_DIR / f"{profile['id']}.csv"
         count = _write_csv(destination, _messages(api, sources, salt))
         print(f"Wrote {count} comments to {destination}.")
         return 0

@@ -50,15 +50,16 @@ def forbidden(payload):
 class CollectorTests(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
-        self.folder = Path(directory)
-        self.destination = self.folder / "result.csv"
+        self.folder = Path(directory).resolve()
+        self.destination = self.folder / f"{PROFILE}.csv"
+        self.enterContext(patch.object(scrape, "DATA_DIR", self.folder))
         self.http = self.enterContext(patch("fan_data.scrape.urlopen"))
         self.enterContext(patch.dict(os.environ, {"YOUTUBE_API_KEY": "test-key", "YOUTUBE_AUTHOR_SALT": "test-salt"}))
 
     def run_cli(self, *args):
         output, diagnostics = io.StringIO(), io.StringIO()
         with redirect_stdout(output), redirect_stderr(diagnostics):
-            status = scrape.main(["--profile", PROFILE, "--output", str(self.destination), *args])
+            status = scrape.main(["--profile", PROFILE, *args])
         return status, output.getvalue(), diagnostics.getvalue()
 
     def replay(self, *pages):
@@ -84,7 +85,8 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(status, 0)
         raw = self.destination.read_text(encoding="utf-8")
         rows = list(csv.DictReader(io.StringIO(raw)))
-        self.assertEqual(list(rows[0]), ["source_type", "text", "timestamp", "author_hash"])
+        self.assertEqual(list(rows[0]), ["source_type", "text", "timestamp", "author_hash", "collected_at"])
+        self.assertEqual(rows[0]["collected_at"], rows[1]["collected_at"])
         expected_hash = hmac.new(b"test-salt", AUTHOR.encode(), hashlib.sha256).hexdigest()
         self.assertEqual([row["author_hash"] for row in rows], [expected_hash, expected_hash])
         self.assertEqual(rows[1]["timestamp"], "2026-01-04T12:00:00+00:00")
@@ -100,6 +102,29 @@ class CollectorTests(unittest.TestCase):
                 self.assertIn(name, diagnostics)
         self.http.assert_not_called()
         self.assertFalse(self.destination.exists())
+
+    def test_collection_cannot_be_redirected_to_an_unmanaged_csv(self):
+        other = self.folder.parent / "unmanaged.csv"
+        status, _, diagnostic = self.run_cli("--output", str(other))
+        self.assertEqual(status, 1)
+        self.assertIn("git-ignored collection path", diagnostic)
+        self.http.assert_not_called()
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_delete_is_scoped_repeatable_and_needs_no_credentials(self):
+        other = self.folder / "nibiru-galaxia-2026.csv"
+        other_partial = self.folder / f".{other.name}.interrupted.tmp"
+        other_partial.write_bytes(b"partial from another profile")
+        other.write_bytes(b"other profile")
+        self.destination.write_bytes(b"collected comments")
+        (self.folder / f".{self.destination.name}.interrupted.tmp").write_bytes(b"partial")
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(self.run_cli("--delete")[0], 0)
+            self.assertEqual(self.run_cli("--delete")[0], 0)
+            self.assertEqual(self.run_cli("--delete", "--profile", "../nibiru-galaxia-2026")[0], 1)
+        self.assertCountEqual(self.folder.iterdir(), [other, other_partial])
+        self.assertEqual(other.read_bytes(), b"other profile")
+        self.http.assert_not_called()
 
     def test_api_errors_report_reason_and_attempts_and_preserve_existing_csv(self):
         self.destination.write_bytes(b"previous collection")

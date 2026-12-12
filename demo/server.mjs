@@ -6,6 +6,7 @@ import { FormError, submitScenario, uploadFile } from './forms.mjs';
 import { CampaignError, fixtureCampaigns } from './campaigns.mjs';
 import { organizerWorkspaces, serverOptions } from './access.mjs';
 import { renderPage, renderPublicCampaign } from './pages.mjs';
+import { festivalProfiles } from './pipeline.mjs';
 
 const resources = [
   ['/style.css', './style.css', 'text/css; charset=utf-8'],
@@ -44,27 +45,36 @@ function redirect(res, location) {
   res.writeHead(303, { Location: location }).end();
 }
 
-function showPage(path, res, workspace) {
-  if (path === '/') return redirect(res, '/upload');
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-    .end(renderPage(path.slice(1), workspace.read()));
+function festivalRoute(path, query, profiles) {
+  const prefix = /^\/festivals\/([^/]+)/.exec(path);
+  const id = prefix?.[1] ?? 'beach-please-2026';
+  const profile = profiles.find((item) => item.id === id);
+  if (!profile) return;
+  const mount = prefix?.[0] ?? '';
+  return { profile, profiles, base: mount + '/', path: path.slice(mount.length) || '/', query };
 }
 
-async function applyAction(req, res, workspace) {
-  const [path, query] = req.url.split('?');
+function showPage(route, res, workspace) {
+  if (route.path === '/') return redirect(res, route.base + 'upload');
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+    .end(renderPage(route.path.slice(1), workspace.read(), route));
+}
+
+async function applyAction(req, res, workspace, route) {
+  const { path, query } = route;
   const action = fixtureActions(workspace).get(path);
   if (!action) return res.writeHead(404).end('Action not found');
   if (query !== action.query) {
     return res.writeHead(409).end('Workspace changed. Go back and reload the screen to try again.');
   }
-  const destination = path.slice(0, path.lastIndexOf('/'));
+  const screen = path.split('/')[1];
   try {
     await action.run(req);
-    redirect(res, destination);
+    redirect(res, route.base + screen);
   } catch (error) {
     const problem = error instanceof FormError || error instanceof CampaignError ? error : new FormError('The fixture service is unavailable. Try again.', 503);
     res.writeHead(problem.status, { 'Content-Type': 'text/html; charset=utf-8' })
-      .end(renderPage(destination.slice(1), workspace.read(), { error: problem.message, ...problem.details }));
+      .end(renderPage(screen, workspace.read(), route, { error: problem.message, ...problem.details }));
   }
 }
 
@@ -80,26 +90,29 @@ function publicPage(path, res, fixtures) {
 }
 
 export function createDemoServer({ accounts, clock = () => new Date(), execute, campaignsFor, origin }) {
+  const profiles = festivalProfiles();
   const fixtures = fixtureCampaigns(clock);
   const authenticate = organizerWorkspaces(accounts, (id) =>
     createWorkspace({ id, clock, execute, campaigns: campaignsFor ? campaignsFor(id) : fixtures }));
   return createServer((req, res) => {
-    const path = req.url.split('?')[0];
+    const [path, query] = req.url.split('?');
     res.setHeader('Cache-Control', 'no-store');
-    if (req.method === 'GET' && !organizerPages.has(path)) {
+    const route = festivalRoute(path, query, profiles);
+    if (!route) return res.writeHead(404).end('Festival profile not found');
+    if (req.method === 'GET' && !organizerPages.has(route.path)) {
       return publicPage(path, res, fixtures);
     }
-    const workspace = authenticate(req.headers.authorization);
+    const workspace = authenticate(req.headers.authorization, route.profile.id);
     if (!workspace) {
       return res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Organizer workspace", charset="UTF-8"' })
         .end('Sign in to your organizer workspace.');
     }
-    if (req.method === 'GET') return showPage(path, res, workspace);
+    if (req.method === 'GET') return showPage(route, res, workspace);
     if (req.method !== 'POST') return res.writeHead(405, { Allow: 'GET, POST' }).end();
     if (req.headers.origin !== (origin ?? `http://${req.headers.host}`)) {
       return res.writeHead(403).end('Submit the form from the organizer workspace.');
     }
-    return applyAction(req, res, workspace);
+    return applyAction(req, res, workspace, route);
   });
 }
 

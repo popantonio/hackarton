@@ -2,7 +2,7 @@ const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '
 export const escape = (value) => String(value).replace(/[&<>"']/g, (c) => entities[c]);
 
 export function action(path, label) {
-  return `<form action="/${escape(path)}" method="post"><button>${escape(label)}</button></form>`;
+  return `<form action="${escape(path)}" method="post"><button>${escape(label)}</button></form>`;
 }
 
 export function card(title, contents) {
@@ -10,5 +10,5 @@ export function card(title, contents) {
 }
 
 export function next(path, label) {
-  return `<a class="next" href="/${escape(path)}">${escape(label)} <span aria-hidden="true">→</span></a>`;
+  return `<a class="next" href="${escape(path)}">${escape(label)} <span aria-hidden="true">→</span></a>`;
 }

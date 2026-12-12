@@ -32,13 +32,14 @@ function organizerCredential([name, account]) {
 export function organizerWorkspaces(accounts, create) {
   const credentials = new Map(Object.entries(accounts).map(organizerCredential));
   const workspaces = new Map();
-  return (authorization = '') => {
+  return (authorization = '', profileId) => {
     const basic = /^Basic ([a-z0-9+/]+=*)$/i.exec(authorization);
     if (!basic) return;
     const id = credentials.get(digest(basic[1]));
     if (!id) return;
-    if (!workspaces.has(id)) workspaces.set(id, create(id));
-    return workspaces.get(id);
+    const key = JSON.stringify([id, profileId]);
+    if (!workspaces.has(key)) workspaces.set(key, create(id));
+    return workspaces.get(key);
   };
 }
 

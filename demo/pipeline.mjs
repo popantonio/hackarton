@@ -10,9 +10,12 @@ const options = {
   encoding: 'utf8', windowsHide: true, timeout: 30000,
 };
 
-export function seedDemo() {
-  return JSON.parse(execFileSync(python, args('seed'), options));
+function loadFixture(operation) {
+  return JSON.parse(execFileSync(python, args(operation), options));
 }
+
+export const seedDemo = () => loadFixture('seed');
+export const festivalProfiles = () => loadFixture('profiles');
 
 function runWorker(operation, input) {
   return new Promise((resolveResult, reject) => {

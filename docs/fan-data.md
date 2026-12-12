@@ -35,6 +35,17 @@ Use the fictional [comments](../fan_data/samples/comments.csv) and
 [livestream chat](../fan_data/samples/livestream_chat.csv) for the demo.
 They contain 12 and 8 messages respectively. Neither export identifies fans.
 
+For a fuller demo, use the synthetic
+[Beach, Please!](../fan_data/samples/demo_beach_please.csv) (808 messages, 320
+authors) and [Galaxia](../fan_data/samples/demo_galaxia.csv) (746 messages, 280
+authors) files with the matching festival selected. Every message is invented
+from templates in [generate_demo.py](../fan_data/samples/generate_demo.py), and
+`author_hash` is a hash of a made-up author number. Authors write one to nine
+messages in Romanian, English or both, so the panel has casual, repeat and
+superfan authors, price-sensitive and price-relaxed fans, and mentions of every
+lineup artist. Run `python -m fan_data.samples.generate_demo` to rebuild them.
+Do not present results from these files as real fan opinion.
+
 The importer trims headers, source types and messages, accepts reordered
 columns, and ignores additional named columns. A missing or unrecognized
 timestamp becomes `null`. It normalizes Unicode and whitespace and removes

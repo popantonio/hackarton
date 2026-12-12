@@ -20,7 +20,10 @@ address printed in the terminal.
    Galaxia or Nebula X at Nibiru 2026. Each festival keeps its own upload and
    latest run, and its profile sets the artists and prices the app recognizes
    and the model's starting budget. Then choose one or both CSVs from [fan_data/samples](fan_data/samples)
-   and select **Upload CSV**. The importer combines the accepted rows and builds
+   and select **Upload CSV**. For a fuller demo, upload `demo_beach_please.csv` or
+   `demo_galaxia.csv` with the matching festival selected. They are synthetic, with
+   hundreds of authors including repeat fans and superfans (see the
+   [fan data guide](docs/fan-data.md)). The importer combines the accepted rows and builds
    a 2,000-persona panel with seed 42. The page shows accepted and skipped counts
    and identifies the file and line for skipped rows. A rejected selection leaves
    the previous audience active.

@@ -3,39 +3,19 @@
 import hashlib
 import json
 import random
-import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .importer import SOURCES, Message, import_csv
+from .signals import FOCUS_RULES, topic
 
 PANEL_SIZE = 2_000
 
 # First matching focus wins. Never use free-form text as a label or attribute.
-_FOCUSES = {
-    "value": {
-        "early_bird": r"\bearly[ -]bird\b",
-        "discounts": r"\b(discounts?|deals?|cheaper)\b",
-        "ticket_price": r"€|\b(price[sd]?|costs?|expensive|afford\w*|budget|eur)\b",
-    },
-    "access": {
-        "accessibility": r"\b(accessib\w*|wheelchair\w*)\b",
-        "transport": r"\b(bus(es)?|train|shuttle|parking|transport|travel)\b",
-        "accommodation": r"\b(camp\w*|hotels?|accommodation)\b",
-    },
-    "lineup": {
-        "headliner": r"\bheadliners?\b",
-        "artists": r"\b(artists?|acts?|bands?|djs?|line[ -]?up)\b",
-        "performance": r"\b(music|songs?|encore|sets?)\b",
-    },
-    "experience": {
-        "production": r"\b(lights?|sound|visuals?|stages?)\b",
-        "amenities": r"\b(food|drinks?|water|toilets?)\b",
-        "atmosphere": r"\b(crowd|dance|vibes?|atmosphere)\b",
-    },
-}
+# Romanian and English rules live in signals.FOCUS_RULES.
+_FOCUSES = FOCUS_RULES
 
 # Public vocabulary for consumers that accept exported panels.
 SEGMENT_FOCUSES = {name: frozenset(focuses) for name, focuses in _FOCUSES.items()}
@@ -49,11 +29,7 @@ class Attributes:
 
 
 def _topic(text: str) -> tuple[str, str]:
-    for segment, focuses in _FOCUSES.items():
-        for focus, pattern in focuses.items():
-            if re.search(pattern, text, re.IGNORECASE):
-                return segment, focus
-    return "general", "event"
+    return topic(text)
 
 
 def _expression(text: str) -> str:

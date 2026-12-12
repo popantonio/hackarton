@@ -112,8 +112,9 @@ Pilot results wrap `panel` with a storage-specific `panel_id` and sorted
 
 The panel reports `seed`, `sample_size`, `source_counts`, `weight_basis`,
 `persona_count`, `segments` and `personas`. Each accepted message contributes
-once. English keyword rules assign its first matching focus in the order
-value, access, lineup and experience. Unmatched text goes to general.
+once. Romanian and English keyword rules in `fan_data.signals` assign its
+first matching focus in the order value, access, lineup and experience. They
+ignore case and diacritics, so `Prețul` and `pretul` match the same rule. Unmatched text goes to general.
 Each segment profile counts observed pairs of focus and expression
 (question, exclamation or statement). The sampler draws those pairs with
 replacement in proportion to their counts. No fan text enters the panel.
@@ -164,3 +165,20 @@ to_eur(659, "RON", galaxia)  # 123.18
 ```
 
 Loading raises `ProfileError` naming the file and the first problem.
+
+## Fan signals
+
+`fan_data.signals` reads one message at a time and returns labels, never text.
+
+| Function | Returns |
+| --- | --- |
+| `topic(text)` | `(segment, focus)` from the shared vocabulary |
+| `language(text)` | `ro`, `en`, `mixed` or `unknown`, from common words and Romanian letters |
+| `interests(text)` | Any of `pricing`, `vip`, `travel_camping`, `lineup_headliners`, `sound_production`, `safety_crowd` |
+| `price_sentiment(text)` | `high` for complaints such as *prea scump* or *too expensive*, `low` for *merită* or *take my money*, otherwise `None` |
+| `prices(text, ron_per_eur)` | Amounts in € or EUR and lei or RON, with lei converted at the given rate |
+| `artists(text, profiles)` | Profile artists and aliases named in the text, by first mention |
+
+The rules are keyword lists, so they miss sarcasm, slang they do not list and
+typos. Extend the lists in `FOCUS_RULES`, `INTERESTS` and the price patterns and
+add a test case for each new word.

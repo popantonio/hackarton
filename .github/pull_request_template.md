@@ -6,7 +6,7 @@
 
 <!-- List the commands or manual checks you ran and their results. Mention any relevant checks you skipped. -->
 
-## Hackarton code review
+## AI, Please! code review
 
 - [ ] I ran `$hackarton-code-review Review my current changes for <Beads task ID>` in Codex.
 

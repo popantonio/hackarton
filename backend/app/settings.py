@@ -57,7 +57,7 @@ class Settings:
     smtp_username: str | None = None
     smtp_password: str | None = None
     smtp_security: str = "starttls"
-    email_from: str = "Hackarton <no-reply@hackarton.local>"
+    email_from: str = '"AI, Please!" <no-reply@ai-please.local>'
     # Reservation requests from one IP address, across campaigns.
     requests_per_ip: RateLimit = RateLimit(20, timedelta(minutes=10))
     # Verification emails to one inbox per campaign, including resends.

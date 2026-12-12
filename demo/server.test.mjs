@@ -219,6 +219,9 @@ test('the simulated report ranks objections and shows the right denominators for
   assert.equal((rerun.match(/class="sweep-row/g) ?? []).length, 9);
   assert.match(rerun, /class="sweep-row current">\s*<span>€48 <small>now<\/small>/);
   assert.doesNotMatch(report, /Price sweep/);
+  assert.match(rerun, /<h2>How each kind of fan reacts<\/h2>/);
+  assert.match(rerun, /One-time commenters [^<]* segment \(\d+% of the panel\): \d+% favorable/);
+  assert.doesNotMatch(report, /How each kind of fan reacts/);
   assert.match(segment(rerun, 'lineup'), /Willing to pay €48 or more<\/dt><dd>[\d.]+% \(\d+ of \d+\)/);
 });
 

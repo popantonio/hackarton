@@ -15,6 +15,7 @@ from simulation import announcement
 from simulation.demo import FixtureProvider
 from simulation.providers import ChoiceModelV2
 from simulation.levers import explore
+from simulation.reactions import describe
 from simulation.verdict import assess
 
 
@@ -82,7 +83,9 @@ def simulate(request, replay=False):
     result = run.execute()
     # Fixed answers ignore the offer, so only model runs get a verdict.
     if result["status"] == "completed" and model.name != "fixture":
-        result["verdict"] = assess(panel, run.report(details=True)["responses"], scenario.price_eur)
+        responses = run.report(details=True)["responses"]
+        result["verdict"] = assess(panel, responses, scenario.price_eur)
+        result["reactions"] = describe(panel, responses)
         artists = [artist["name"] for artist in profile["artists"]] if profile else []
         result["levers"] = explore(panel, scenario, model, artists)
     return result

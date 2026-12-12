@@ -80,11 +80,18 @@ export function leversCard(levers) {
     ${rows}<h3>Top levers</h3>${list}<small>${escape(levers.note)}</small></section>`;
 }
 
+export function reactionsCard(reactions) {
+  if (!reactions?.length) return '';
+  const items = reactions.map((group) => `<li><strong>${group.favorable_pct}%</strong> <span>${escape(group.text)}</span></li>`).join('');
+  return `<section class="card reactions"><div class="kicker"><i></i> Fan types</div><h2>How each kind of fan reacts</h2>
+    <ul>${items}</ul><small>Groups combine segment, how often the fans commented and the language they wrote in. Each sentence is built from that group's simulated numbers; no fan comment is quoted.</small></section>`;
+}
+
 export function reportScreen({ scenario }) {
   if (scenario.status !== 'completed') return card('Report unavailable', '<p>Complete a scenario to review its results.</p>');
   const { report, offer } = scenario;
   const segments = report.segments.map((row) => segmentCard(row, offer.price_eur));
-  return overview(scenario) + verdictCard(report.verdict) + leversCard(report.levers) + '<div class="explore">' + comparison(report) + prediction(report, offer.price_eur) + '</div>' +
+  return overview(scenario) + verdictCard(report.verdict) + leversCard(report.levers) + reactionsCard(report.reactions) + '<div class="explore">' + comparison(report) + prediction(report, offer.price_eur) + '</div>' +
     `<div class="detail-title"><h2>Inside the segments</h2><p>${modelNote(report.provider)} Price metrics use only stated amounts.</p></div>` +
     segments.join('') + card('Campaign approval',
     `<p>Use this scenario and its €${offer.price_eur} asking price for a private campaign.</p>

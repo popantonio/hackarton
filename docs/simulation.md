@@ -145,6 +145,15 @@ that raise the score most, plus the highest price (110% to 140%) that keeps the
 score within 2 points. Paired persona draws keep the differences due to the
 change tested, but the effects are simulated, not forecasts.
 
+### Reactions by fan type
+
+`simulation.reactions.describe` groups a run's responses by segment,
+engagement level and language, keeps up to six groups holding at least 5% of
+the panel, and writes one templated sentence per group: its share of the panel,
+favorable share, median willingness to pay, the most cited objection among
+those who declined, and the artists its fans mention most. No fan comment is
+quoted or paraphrased. Version 1 panels group by segment only.
+
 `--provider chat` opts into sending the offer and synthetic personas to a
 trusted HTTPS JSON chat service. Configure `HACKARTON_CHAT_URL` with the full
 endpoint path, `HACKARTON_MODEL` and `HACKARTON_API_KEY` in the environment.

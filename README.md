@@ -6,12 +6,14 @@ Hackarton helps festival organizers, labels, and artist teams test headliners, t
 
 One teammate can take each epic. All four starter tasks below are ready to begin in parallel.
 
-| Workstream | Epic ID | Starter task |
-| --- | --- | --- |
-| Fan data and personas | `hackarton-5rb` | `hackarton-5rb.1` · Define the CSV format and sample data |
-| Simulation and evaluation | `hackarton-lv7` | `hackarton-lv7.1` · Define scenario and report contracts |
-| Organizer experience and integration | `hackarton-5fh` | `hackarton-5fh.1` · Set up the app and local demo |
-| Fan reservations | `hackarton-f4v` | `hackarton-f4v.1` · Define the campaign lifecycle |
+Run `git fetch origin` from your clone, then check out the branch for your epic.
+
+| Workstream | Epic ID | Starter task | GitHub branch | Checkout command |
+| --- | --- | --- | --- | --- |
+| Fan data and personas | `hackarton-5rb` | `hackarton-5rb.1` · Define the CSV format and sample data | [epic/fan-data](https://github.com/popantonio/hackarton/tree/epic/fan-data) | `git switch epic/fan-data` |
+| Simulation and evaluation | `hackarton-lv7` | `hackarton-lv7.1` · Define scenario and report contracts | [epic/simulation](https://github.com/popantonio/hackarton/tree/epic/simulation) | `git switch epic/simulation` |
+| Organizer experience and integration | `hackarton-5fh` | `hackarton-5fh.1` · Set up the app and local demo | [epic/organizer](https://github.com/popantonio/hackarton/tree/epic/organizer) | `git switch epic/organizer` |
+| Fan reservations | `hackarton-f4v` | `hackarton-f4v.1` · Define the campaign lifecycle | [epic/reservations](https://github.com/popantonio/hackarton/tree/epic/reservations) | `git switch epic/reservations` |
 
 Simulation can build scoring with fixtures while the persona pipeline is in progress. The model-backed run needs the generated personas. The organizer demo brings all four workstreams together.
 

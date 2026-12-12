@@ -1,4 +1,8 @@
-// Local examples until the fan-data, simulation and reservations contracts land.
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { CampaignError, fixtureCampaigns } from './campaigns.mjs';
+
+const reports = JSON.parse(readFileSync(new URL('./fixtures/scenario-reports.json', import.meta.url), 'utf8'));
 export const uploads = [
   {
     id: 'comments',
@@ -18,43 +22,70 @@ export const uploads = [
   },
 ];
 
-export const concepts = [
-  { id: 'open-air', name: 'Open Air Sessions', priceEur: 35 },
-  { id: 'after-hours', name: 'After Hours', priceEur: 48 },
-];
+export const concepts = Object.entries(reports).map(([id, { scenario }]) => ({
+  id, name: scenario.concept, priceEur: scenario.price_eur,
+}));
+
+export function offerName({ headliner, concept }) {
+  return [headliner, concept].filter(Boolean).join(' · ');
+}
 
 function simulate(concept, upload) {
-  return { id: `${concept.id}-${upload.id}`, concept, upload, status: 'Completed' };
+  const report = { ...reports[concept.id], run_id: randomUUID() };
+  return { id: report.run_id, offer: report.scenario, upload, status: report.status, report };
 }
 
-function privateDraft(scenario, deadline) {
-  return { scenario, deadline, target: 120, status: 'Private draft' };
-}
-
-export function createWorkspace(now = new Date()) {
-  const deadline = new Date(now);
-  deadline.setUTCDate(deadline.getUTCDate() + 7);
+export function createWorkspace(now = () => new Date(), { campaigns, run = simulate } = {}) {
+  const clock = now instanceof Date ? () => now : now;
+  const service = campaigns ?? fixtureCampaigns(clock);
   let upload = uploads[0];
-  let scenario = simulate(concepts[0], upload);
-  let campaign = privateDraft(scenario, deadline);
+  let scenario = run(concepts[0], upload);
+  let campaign = null;
   let emailPreview = null;
+  let saving = false;
+
+  async function save(change) {
+    if (saving) throw new CampaignError('A campaign change is in progress. Reload the campaign to check it.');
+    saving = true;
+    try {
+      campaign = await change();
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function approveDraft() {
+    if (scenario.status !== 'completed') throw new CampaignError('Only a completed scenario can be approved.');
+    if (campaign?.scenario.id === scenario.id) return;
+    const approved = scenario;
+    const deadline = new Date(clock());
+    deadline.setUTCDate(deadline.getUTCDate() + 7);
+    const request = { scenario: { ...approved.offer, id: approved.id }, target: 120, deadline: deadline.toISOString() };
+    await save(async () => ({ ...await service.createDraft(request), uploadName: approved.upload.name }));
+    emailPreview = null;
+  }
+
+  async function publish() {
+    if (!campaign) throw new CampaignError('Approve a completed scenario first.');
+    if (campaign.status !== 'draft') return;
+    const draft = campaign;
+    await save(async () => ({ ...await service.publish(draft), uploadName: draft.uploadName }));
+  }
 
   return {
-    read: () => ({ upload, scenario, campaign, emailPreview }),
+    approveDraft, publish,
+    publicCampaign: (slug) => service.publicCampaign?.(slug),
+    read: () => ({ upload, scenario, campaign, emailPreview, publicLink: service.publicLink }),
     loadUpload(sample) {
       upload = sample;
     },
     runScenario(concept) {
-      scenario = simulate(concept, upload);
-    },
-    approveDraft() {
-      campaign = privateDraft(scenario, deadline);
-      emailPreview = null;
+      scenario = run(concept, upload);
     },
     previewEmail() {
       emailPreview = {
-        subject: `Confirm your reservation for ${campaign.scenario.concept.name}`,
-        body: 'Your reservation is free. In a published campaign, this email would contain your confirmation link.',
+        subject: `Confirm your reservation for ${offerName(campaign.scenario)}`,
+        body: 'Your reservation is free. This sample email stays in the organizer workspace.',
       };
     },
   };

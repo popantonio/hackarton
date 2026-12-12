@@ -1,0 +1,230 @@
+{
+  "open-air": {
+    "run_id": "open-air",
+    "scenario": {
+      "price_eur": 35,
+      "headliner": null,
+      "concept": "Open Air Sessions"
+    },
+    "provider": "fixture",
+    "status": "completed",
+    "accounting": {
+      "batch_attempts": 1,
+      "provider_errors": 0,
+      "invalid_rows": 0,
+      "missing_rows": 0,
+      "duplicate_rows": 0,
+      "unexpected_rows": 0,
+      "accepted": 8,
+      "outstanding": 0,
+      "failures": {}
+    },
+    "simulated": true,
+    "overall": {
+      "persona_count": 8,
+      "support_count": 8,
+      "favorable_count": 4,
+      "hype_pct": 50.0,
+      "objections": [
+        {
+          "category": "price",
+          "count": 3
+        },
+        {
+          "category": "timing",
+          "count": 2
+        },
+        {
+          "category": "access",
+          "count": 1
+        }
+      ],
+      "price_count": 5,
+      "median_wtp_eur": 60.0,
+      "at_or_above_count": 4,
+      "at_or_above_pct": 80.0
+    },
+    "segments": [
+      {
+        "segment_id": "lineup",
+        "persona_count": 4,
+        "support_count": 4,
+        "favorable_count": 3,
+        "hype_pct": 75.0,
+        "objections": [
+          {
+            "category": "timing",
+            "count": 2
+          },
+          {
+            "category": "price",
+            "count": 1
+          }
+        ],
+        "price_count": 3,
+        "median_wtp_eur": 60.0,
+        "at_or_above_count": 3,
+        "at_or_above_pct": 100.0
+      },
+      {
+        "segment_id": "value",
+        "persona_count": 3,
+        "support_count": 3,
+        "favorable_count": 1,
+        "hype_pct": 33.33,
+        "objections": [
+          {
+            "category": "price",
+            "count": 2
+          },
+          {
+            "category": "access",
+            "count": 1
+          }
+        ],
+        "price_count": 2,
+        "median_wtp_eur": 32.5,
+        "at_or_above_count": 1,
+        "at_or_above_pct": 50.0
+      },
+      {
+        "segment_id": "general",
+        "persona_count": 1,
+        "support_count": 1,
+        "favorable_count": 0,
+        "hype_pct": 0.0,
+        "objections": [],
+        "price_count": 0,
+        "median_wtp_eur": null,
+        "at_or_above_count": 0,
+        "at_or_above_pct": null
+      },
+      {
+        "segment_id": "access",
+        "persona_count": 0,
+        "support_count": 0,
+        "favorable_count": 0,
+        "hype_pct": null,
+        "objections": [],
+        "price_count": 0,
+        "median_wtp_eur": null,
+        "at_or_above_count": 0,
+        "at_or_above_pct": null
+      }
+    ]
+  },
+  "after-hours": {
+    "run_id": "after-hours",
+    "scenario": {
+      "price_eur": 48,
+      "headliner": null,
+      "concept": "After Hours"
+    },
+    "provider": "fixture",
+    "status": "completed",
+    "accounting": {
+      "batch_attempts": 1,
+      "provider_errors": 0,
+      "invalid_rows": 0,
+      "missing_rows": 0,
+      "duplicate_rows": 0,
+      "unexpected_rows": 0,
+      "accepted": 8,
+      "outstanding": 0,
+      "failures": {}
+    },
+    "simulated": true,
+    "overall": {
+      "persona_count": 8,
+      "support_count": 8,
+      "favorable_count": 4,
+      "hype_pct": 50.0,
+      "objections": [
+        {
+          "category": "price",
+          "count": 3
+        },
+        {
+          "category": "timing",
+          "count": 2
+        },
+        {
+          "category": "access",
+          "count": 1
+        }
+      ],
+      "price_count": 5,
+      "median_wtp_eur": 60.0,
+      "at_or_above_count": 3,
+      "at_or_above_pct": 60.0
+    },
+    "segments": [
+      {
+        "segment_id": "lineup",
+        "persona_count": 4,
+        "support_count": 4,
+        "favorable_count": 3,
+        "hype_pct": 75.0,
+        "objections": [
+          {
+            "category": "timing",
+            "count": 2
+          },
+          {
+            "category": "price",
+            "count": 1
+          }
+        ],
+        "price_count": 3,
+        "median_wtp_eur": 60.0,
+        "at_or_above_count": 2,
+        "at_or_above_pct": 66.67
+      },
+      {
+        "segment_id": "value",
+        "persona_count": 3,
+        "support_count": 3,
+        "favorable_count": 1,
+        "hype_pct": 33.33,
+        "objections": [
+          {
+            "category": "price",
+            "count": 2
+          },
+          {
+            "category": "access",
+            "count": 1
+          }
+        ],
+        "price_count": 2,
+        "median_wtp_eur": 32.5,
+        "at_or_above_count": 1,
+        "at_or_above_pct": 50.0
+      },
+      {
+        "segment_id": "general",
+        "persona_count": 1,
+        "support_count": 1,
+        "favorable_count": 0,
+        "hype_pct": 0.0,
+        "objections": [],
+        "price_count": 0,
+        "median_wtp_eur": null,
+        "at_or_above_count": 0,
+        "at_or_above_pct": null
+      },
+      {
+        "segment_id": "access",
+        "persona_count": 0,
+        "support_count": 0,
+        "favorable_count": 0,
+        "hype_pct": null,
+        "objections": [],
+        "price_count": 0,
+        "median_wtp_eur": null,
+        "at_or_above_count": 0,
+        "at_or_above_pct": null
+      }
+    ]
+  }
+}

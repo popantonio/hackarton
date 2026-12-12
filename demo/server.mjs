@@ -1,0 +1,72 @@
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { concepts, createWorkspace, uploads } from './fixtures.mjs';
+import { renderPage } from './pages.mjs';
+
+const stylesheet = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
+
+function fixtureActions(workspace) {
+  const { upload, scenario, campaign } = workspace.read();
+  const actions = new Map([
+    ['/campaign/draft', { query: `run=${scenario.id}`, run: () => workspace.approveDraft() }],
+    ['/campaign/email-preview', { query: `run=${campaign.scenario.id}`, run: () => workspace.previewEmail() }],
+  ]);
+  for (const sample of uploads) {
+    actions.set(`/upload/${sample.id}`, { run: () => workspace.loadUpload(sample) });
+  }
+  for (const concept of concepts) {
+    actions.set(`/scenario/${concept.id}`, {
+      query: `upload=${upload.id}`, run: () => workspace.runScenario(concept),
+    });
+  }
+  return actions;
+}
+
+function redirect(res, location) {
+  res.writeHead(303, { Location: location }).end();
+}
+
+function showPage(path, res, workspace) {
+  if (path === '/') return redirect(res, '/upload');
+  if (path === '/style.css') {
+    return res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' }).end(stylesheet);
+  }
+  if (!['/upload', '/scenario', '/campaign'].includes(path)) {
+    return res.writeHead(404).end('Page not found');
+  }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+    .end(renderPage(path.slice(1), workspace.read()));
+}
+
+function applyAction(req, res, workspace) {
+  const origin = req.headers.origin;
+  if (origin && origin !== `http://${req.headers.host}`) {
+    return res.writeHead(403).end('Only local workspace actions are allowed');
+  }
+  const [path, query] = req.url.split('?');
+  const action = fixtureActions(workspace).get(path);
+  if (!action) return res.writeHead(404).end('Action not found');
+  if (query !== action.query) {
+    return res.writeHead(409).end('Workspace changed. Go back and reload the screen to try again.');
+  }
+  action.run();
+  redirect(res, path.slice(0, path.lastIndexOf('/')));
+}
+
+export function createDemoServer(workspace = createWorkspace()) {
+  return createServer((req, res) => {
+    const path = req.url.split('?')[0];
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'GET') return showPage(path, res, workspace);
+    if (req.method === 'POST') return applyAction(req, res, workspace);
+    res.writeHead(405, { Allow: 'GET, POST' }).end();
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const server = createDemoServer();
+  server.listen(Number(process.argv[2] ?? 4173), '127.0.0.1', () => {
+    console.log(`Organizer demo running at http://127.0.0.1:${server.address().port}`);
+  });
+}

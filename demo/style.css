@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, "Segoe UI", sans-serif;
+  color: #172f30;
+  background: #f3f5ef;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  padding: 1.25rem max(5vw, calc((100vw - 70rem) / 2));
+  background: #183e38;
+  color: #fff;
+}
+.brand { font-size: 1.4rem; letter-spacing: -.055em; }
+header span, .workspace, small { font-size: .9rem; }
+main { max-width: 70rem; margin: auto; padding: 3.5rem 1.5rem; }
+.workspace { margin: 0 0 .45rem; color: #46605a; }
+h1 { margin: 0; font-size: clamp(2.6rem, 6vw, 4.5rem); letter-spacing: -.065em; }
+nav { display: flex; gap: 1.5rem; border-bottom: 1px solid #c0cbc2; margin: 1.25rem 0 1.5rem; }
+nav a { padding: .8rem 0; color: #465e59; text-decoration: none; }
+nav a[aria-current] { border-bottom: 3px solid #246452; color: #173c33; font-weight: 700; }
+.panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+.card { background: #fff; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid #c8d2cb; border-radius: .75rem; }
+h2 { font-size: 1.25rem; margin: 0 0 1.25rem; }
+h3 { font-size: 1.65rem; letter-spacing: -.04em; margin: .65rem 0; }
+p, li, dd { line-height: 1.5; }
+.choices, .messages { list-style: none; padding: 0; margin: 0; }
+.choice, .messages li { border-top: 1px solid #e0e6df; padding: 1rem 0; }
+.choice { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
+small { display: block; color: #48635e; }
+button, .next {
+  display: inline-block;
+  padding: .7rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  border: none;
+  border-radius: .4rem;
+  background: #1f5146;
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+}
+button:hover, .next:hover { background: #13382f; }
+:focus-visible { outline: 3px solid #c26020; outline-offset: 3px; }
+.status { display: inline-block; background: #def1dc; color: #234f39; padding: .25rem .6rem; border-radius: .3rem; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: .65rem 1rem; }
+dt { color: #48635e; }
+dd { margin: 0; text-align: right; }
+@media (max-width: 48rem) {
+  .panels { grid-template-columns: 1fr; }
+  main { padding: 2rem 1rem; }
+}

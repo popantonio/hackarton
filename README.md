@@ -2,6 +2,38 @@
 
 Hackarton helps festival organizers, labels, and artist teams test headliners, ticket prices, and event concepts with synthetic audiences built from fan comments and livestream chat. Organizers can then collect verified, no-charge reservations from real fans before confirming an event.
 
+## Run the local organizer demo
+
+From the repository root, start the demo with Node.js 22 or newer. It uses only
+Node's standard library and runs without model or email credentials.
+
+```sh
+node demo/server.mjs
+```
+
+Open [the Fieldwork Festival workspace](http://127.0.0.1:4173). If that port is
+busy, pass another one, for example `node demo/server.mjs 4174`, and open the
+address printed in the terminal.
+
+1. On **Upload**, select **Load livestream chat** to replace the active festival
+   comments sample. The active upload shows the fixture rows.
+2. On **Scenario**, select **Run After Hours** to simulate the €48 concept with
+   that upload. The latest run shows its source and completion status.
+3. Select **Approve as private draft** to open **Campaign** with that run's
+   details. Select **Preview verification email** to inspect the sample message.
+   The preview stays local.
+
+All three screens also work immediately with the seeded Open Air Sessions
+scenario and private draft. The local process shares one in-memory workspace
+across tabs. Stop it with Ctrl+C and restart to restore the seed.
+
+The sample uploads, simulated runs, campaign drafts and email previews live in
+[`demo/fixtures.mjs`](demo/fixtures.mjs). Run the HTTP workflow tests from the repository root.
+
+```sh
+node --test demo/server.test.mjs
+```
+
 ## Workstreams and parallel starters
 
 One teammate can take each epic. All four starter tasks below are ready to begin in parallel.

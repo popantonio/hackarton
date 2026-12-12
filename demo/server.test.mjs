@@ -41,8 +41,14 @@ async function readPage(app, path) {
   return response.text();
 }
 
+function pagePath(html, relative) {
+  const [, base] = html.match(/<base href="([^"]+)">/);
+  return base + relative;
+}
+
 async function followAction(app, html, action, destination) {
-  assert.ok(html.includes(`<form action="${action}" method="post">`));
+  const forms = [...html.matchAll(/<form action="([^"]+)" method="post">/g)];
+  assert.ok(forms.some(([, path]) => pagePath(html, path) === action));
   const response = await app.submit(action);
   assert.equal(response.status, 303);
   assert.equal(response.headers.get('location'), destination);
@@ -50,25 +56,25 @@ async function followAction(app, html, action, destination) {
 }
 
 function formAction(html, path) {
-  const url = html.match(new RegExp(`action="(${path}\\?[^"]+)"`));
+  const url = html.match(new RegExp(`action="(${path.slice(1)}\\?[^"]+)"`));
   assert.ok(url, `Expected a form for ${path}`);
-  return url[1];
+  return pagePath(html, url[1]);
 }
 
-async function waitForStatus(app, status) {
+async function waitForStatus(app, status, path = '/scenario') {
   const deadline = Date.now() + 5000;
   while (Date.now() < deadline) {
-    const page = await readPage(app, '/scenario');
+    const page = await readPage(app, path);
     if (page.includes(`class="status">${status}<`)) return page;
     await delay(20);
   }
   assert.fail(`Scenario did not reach ${status}`);
 }
 
-async function upload(app, data, name) {
+async function upload(app, data, name, path = '/upload/file') {
   const form = new FormData();
   form.set('csv', new Blob([data], { type: 'text/csv' }), name);
-  return app.submit('/upload/file', form);
+  return app.submit(path, form);
 }
 
 test('private screens and form actions require organizer credentials', async (t) => {
@@ -137,16 +143,87 @@ test('a fresh demo has a completed scenario to review and no campaign', async (t
   const upload = await home.text();
   assert.match(upload, /Fieldwork Festival/);
   assert.match(upload, /12 accepted · 0 skipped/);
-  assert.match(upload, /href="\/scenario"/);
-  assert.match(upload, /href="\/campaign"/);
+  assert.match(upload, /href="scenario"/);
+  assert.match(upload, /href="campaign"/);
   const scenario = await readPage(app, '/scenario');
   assert.match(scenario, /Latest simulated run/);
   assert.match(scenario, /€35 ticket · Festival comments/);
   const campaign = await readPage(app, '/campaign');
   assert.match(campaign, /No campaign yet/);
   assert.doesNotMatch(campaign, /Publish campaign/);
-  assert.match(scenario, /href="\/report"/);
+  assert.match(scenario, /href="report"/);
   assert.equal((await app.get('/style.css')).headers.get('content-type'), 'text/css; charset=utf-8');
+});
+
+const beach = 'beach-please-2026';
+const galaxia = 'nibiru-galaxia-2026';
+const nebula = 'nibiru-nebula-x-2026';
+
+function profileLink(html, id, screen) {
+  const path = `/festivals/${id}/${screen}`;
+  assert.ok(html.includes(`href="${path}"`), `Expected a festival choice for ${id} on ${screen}`);
+  return path;
+}
+
+test('every organizer screen shows the active festival and switches to the same screen', async (t) => {
+  const app = await startDemo(t);
+  for (const screen of ['upload', 'scenario', 'report', 'campaign']) {
+    let page = await readPage(app, '/' + screen);
+    assert.match(page, /<summary>Festival profile · Beach, Please! 2026<\/summary>/);
+    for (const [id, name] of [[galaxia, 'Galaxia at Nibiru 2026'], [nebula, 'Nebula X at Nibiru 2026'], [beach, 'Beach, Please! 2026']]) {
+      const link = profileLink(page, id, screen);
+      page = await readPage(app, link);
+      assert.ok(page.includes(`<summary>Festival profile · ${name}</summary>`));
+      assert.ok(page.includes(`href="${link}" aria-current="true"`));
+      assert.equal(pagePath(page, screen), link);
+    }
+  }
+  assert.equal((await app.get('/festivals/unknown/upload')).status, 404);
+  assert.equal((await app.submit('/festivals/unknown/upload/chat')).status, 404);
+  assert.equal((await app.as().get(`/festivals/${galaxia}/report`)).status, 401);
+});
+
+async function submitProfileOffer(app, id, { csv, name, concept }) {
+  const uploadPage = await readPage(app, `/festivals/${id}/upload`);
+  const [, fileAction] = uploadPage.match(/action="([^"]+)" method="post" enctype="multipart\/form-data"/);
+  const data = await upload(app, csv, name, pagePath(uploadPage, fileAction));
+  assert.equal(data.headers.get('location'), pagePath(uploadPage, 'upload'));
+  const scenario = pagePath(uploadPage, 'scenario');
+  const run = formAction(await readPage(app, scenario), '/scenario/run');
+  const result = await app.submit(run, new URLSearchParams({ concept, price_eur: '35' }));
+  assert.equal(result.headers.get('location'), scenario);
+}
+
+test('two festival tabs keep their uploads, panels, reports and campaign approvals separate', async (t) => {
+  const app = await startDemo(t);
+  await submitProfileOffer(app, beach, {
+    csv: 'source_type,text\ncomment,More bands', name: 'beach.csv', concept: 'Coast show',
+  });
+  await submitProfileOffer(app, galaxia, {
+    csv: 'source_type,text\ncomment,More buses', name: 'galaxia.csv', concept: 'Galaxy show',
+  });
+  const beachBase = `/festivals/${beach}/`;
+  const galaxyBase = `/festivals/${galaxia}/`;
+  await waitForStatus(app, 'completed', beachBase + 'scenario');
+  await waitForStatus(app, 'completed', galaxyBase + 'scenario');
+  const coast = await readPage(app, beachBase + 'report');
+  const galaxy = await readPage(app, profileLink(coast, galaxia, 'report'));
+  assert.match(coast, /Coast show/);
+  assert.match(coast, /beach\.csv/);
+  assert.match(segment(coast, 'lineup'), /2000 of 2000 simulated responses/);
+  assert.doesNotMatch(coast, /Galaxy show|galaxia\.csv/);
+  assert.match(galaxy, /Galaxy show/);
+  assert.match(galaxy, /galaxia\.csv/);
+  assert.match(segment(galaxy, 'access'), /2000 of 2000 simulated responses/);
+  assert.doesNotMatch(galaxy, /Coast show|beach\.csv/);
+  const approval = formAction(coast, '/campaign/draft');
+  const otherFestivalApproval = galaxyBase + approval.slice(beachBase.length);
+  assert.equal((await app.submit(otherFestivalApproval)).status, 409);
+  await followAction(app, coast, approval, beachBase + 'campaign');
+  assert.match(await readPage(app, galaxyBase + 'campaign'), /No campaign yet/);
+  assert.equal(await readPage(app, profileLink(galaxy, beach, 'report')), coast);
+  const bob = app.as('bob', accounts.bob.password);
+  assert.doesNotMatch(await readPage(bob, galaxyBase + 'report'), /Galaxy show|galaxia\.csv/);
 });
 
 test('a sample upload feeds a simulated scenario and explicitly approved draft', async (t) => {

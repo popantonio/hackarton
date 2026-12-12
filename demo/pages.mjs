@@ -27,7 +27,7 @@ function feedback({ error }) {
 function uploadScreen({ upload, samples }, problem) {
   const options = samples.map((item) => choice(item.name, item.sourceType,
     `upload/${item.id}`, `Load ${item.name.toLowerCase()}`));
-  return card('Upload audience data', `<form class="entry" action="/upload/file" method="post" enctype="multipart/form-data">
+  return card('Upload audience data', `<form class="entry" action="upload/file" method="post" enctype="multipart/form-data">
       <label>Comments or livestream chat CSVs<input name="csv" type="file" accept=".csv,text/csv" multiple required></label>
       <small>Choose one or two UTF-8 CSV files, up to 1 MiB each. Accepted rows from each file contribute to the panel. Include source_type and text. Timestamp is optional.</small>
       <button>Upload CSV</button></form>${feedback(problem)}${problem.report ? importSummary(problem.report) : ''}
@@ -48,7 +48,7 @@ function scenarioScreen({ upload, scenario }, problem) {
   const options = concepts.map((item) => choice(item.name, `€${item.priceEur} ticket`,
     `scenario/${item.id}?upload=${upload.id}`, `Run ${item.name}`));
   return card('Test a scenario', `<p>Active upload · ${escape(upload.name)}</p>
-    <form class="entry" action="/scenario/run?upload=${upload.id}" method="post">
+    <form class="entry" action="scenario/run?upload=${upload.id}" method="post">
     <small>Enter a headliner, an event concept, or both.</small>
     <label>Headliner<input name="headliner" value="${escape(values.headliner ?? '')}"></label>
     <label>Event concept<input name="concept" value="${escape(values.concept ?? '')}"></label>
@@ -91,15 +91,22 @@ export function renderPublicCampaign(offer) {
 
 const renderScreen = { upload: uploadScreen, scenario: scenarioScreen, report: reportScreen, campaign: campaignScreen };
 
-export function renderPage(screen, state, problem = {}) {
+function profileSelector(screen, profiles, active) {
+  const links = profiles.map(({ id, name }) =>
+    `<li class="choice"><a href="/festivals/${escape(id)}/${screen}"${id === active.id ? ' aria-current="true"' : ''}>${escape(name)}</a></li>`);
+  return `<details><summary>Festival profile · ${escape(active.name)}</summary>
+    <ul class="choices" aria-label="Festival profiles">${links.join('')}</ul></details>`;
+}
+
+export function renderPage(screen, state, { profile, profiles, base }, problem = {}) {
   const nav = Object.entries(screens).map(([id, name], index) =>
-    `<a href="/${id}"${id === screen ? ' aria-current="page"' : ''}><b aria-hidden="true">0${index + 1}</b>${name}</a>`).join('');
+    `<a href="${id}"${id === screen ? ' aria-current="page"' : ''}><b aria-hidden="true">0${index + 1}</b>${name}</a>`).join('');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${screens[screen]} · ${escape(state.workspaceName)} · AI, Please!</title><link rel="stylesheet" href="/style.css"></head>
+<base href="${escape(base)}"><title>${screens[screen]} · ${escape(profile.name)} · ${escape(state.workspaceName)} · AI, Please!</title><link rel="stylesheet" href="/style.css"></head>
 <body><header class="mast"><div class="mast-inner"><div class="brand"><i class="brand-mark" aria-hidden="true">≋</i>AI, Please!</div>
 <span class="mast-label">Organizer workspace</span><span class="local"><i></i>Local demo</span></div></header>
-<main><nav aria-label="Workspace">${nav}</nav><div class="page-title"><div><p class="workspace">${escape(state.workspaceName)} / Workspace</p><h1>${screens[screen]}</h1></div>
-${screen === 'report' ? '<a class="quiet-action" href="/scenario">New scenario <span aria-hidden="true">↗</span></a>' : ''}</div>
+<main><nav aria-label="Workspace">${nav}</nav>${profileSelector(screen, profiles, profile)}<div class="page-title"><div><p class="workspace">${escape(state.workspaceName)} / Workspace</p><h1>${screens[screen]}</h1></div>
+${screen === 'report' ? '<a class="quiet-action" href="scenario">New scenario <span aria-hidden="true">↗</span></a>' : ''}</div>
 ${screen === 'campaign' ? feedback(problem) : ''}<div class="panels ${screen}">${renderScreen[screen](state, problem)}</div></main><script defer src="/prediction.js"></script></body></html>`;
 }

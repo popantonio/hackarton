@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fan_data.importer import UploadError, import_csv
 from fan_data.panel import build_panel
+from fan_data.profiles import load_profiles
 from simulation import Scenario, SimulationRun
 from simulation.demo import FixtureProvider
 from simulation.providers import ChoiceModel
@@ -89,6 +90,15 @@ def upload():
     return import_audience((file["name"], base64.b64decode(file["data"])) for file in files)
 
 
+def festival_profiles():
+    return [{"id": profile["id"], "name": profile["name"]} for profile in load_profiles()]
+
+
 if __name__ == "__main__":
-    operations = {"seed": seed, "upload": upload, "scenario": lambda: simulate(json.load(sys.stdin))}
+    operations = {
+        "profiles": festival_profiles,
+        "seed": seed,
+        "upload": upload,
+        "scenario": lambda: simulate(json.load(sys.stdin)),
+    }
     print(json.dumps(operations[sys.argv[1]]()))

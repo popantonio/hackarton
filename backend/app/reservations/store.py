@@ -36,10 +36,13 @@ CREATE INDEX IF NOT EXISTS campaigns_due ON campaigns (status, deadline);
 
 -- One row per normalized email and campaign. A reservation counts toward the
 -- target only once verified_at is set, and only if that is before the deadline.
+-- email is the normalized form used for counting; contact_email is the address
+-- as the fan typed it, used to deliver the verification email.
 CREATE TABLE IF NOT EXISTS reservations (
     reservation_id TEXT PRIMARY KEY,
     campaign_id TEXT NOT NULL REFERENCES campaigns (campaign_id) ON DELETE CASCADE,
     email TEXT NOT NULL,
+    contact_email TEXT NOT NULL,
     requested_at TEXT NOT NULL,
     token_hash TEXT UNIQUE,
     token_expires_at TEXT,

@@ -21,10 +21,11 @@ class CampaignStoreTests(DatabaseTestCase):
         return self.store.create_draft(scenario=scenario(), target=target, deadline=DEADLINE, now=START)
 
     def add_reservation(self, campaign, verified_at):
+        email = f"{uuid.uuid4().hex}@example.com"
         self.db.execute(
-            "INSERT INTO reservations (reservation_id, campaign_id, email, requested_at, verified_at) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (str(uuid.uuid4()), campaign.id, f"{uuid.uuid4().hex}@example.com", to_db_time(START),
+            "INSERT INTO reservations (reservation_id, campaign_id, email, contact_email, requested_at, verified_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (str(uuid.uuid4()), campaign.id, email, email, to_db_time(START),
              to_db_time(verified_at) if verified_at else None),
         )
 

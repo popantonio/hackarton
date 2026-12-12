@@ -95,7 +95,7 @@ def verified_count(connection: sqlite3.Connection, campaign: Campaign) -> int:
     ).fetchone()[0]
 
 
-def _read(connection: sqlite3.Connection, campaign_id: str) -> Campaign | None:
+def read_campaign(connection: sqlite3.Connection, campaign_id: str) -> Campaign | None:
     row = connection.execute("SELECT * FROM campaigns WHERE campaign_id = ?", (campaign_id,)).fetchone()
     return _campaign(row) if row else None
 
@@ -110,7 +110,7 @@ def settle(connection: sqlite3.Connection, campaign: Campaign, *, now: datetime)
     if not lifecycle.is_due(campaign, now=now):
         return campaign
     with transaction(connection):
-        current = _read(connection, campaign.id)
+        current = read_campaign(connection, campaign.id)
         if not lifecycle.is_due(current, now=now):
             return current
         final = lifecycle.finalize(current, verified_count=verified_count(connection, current), now=now)
@@ -157,7 +157,7 @@ def request_reservation(
     can never create a second reservation for one inbox.
     """
     with transaction(connection):
-        campaign = _read(connection, campaign_id)
+        campaign = read_campaign(connection, campaign_id)
         if campaign is None or not lifecycle.accepts_reservations(campaign, now=now):
             raise ClosedError(campaign_id)
         created = connection.execute(
@@ -179,7 +179,7 @@ class CampaignStore:
         self._workspace_id = workspace_id
 
     def _owned(self, campaign_id: str) -> Campaign:
-        campaign = _read(self._db, campaign_id)
+        campaign = read_campaign(self._db, campaign_id)
         if campaign is None or campaign.workspace_id != self._workspace_id:
             raise NotFoundError(campaign_id)
         return campaign

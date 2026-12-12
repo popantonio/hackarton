@@ -5,6 +5,8 @@ The Angular app for Hackarton's fan-facing pages. See the repository [README](..
 | Route | Page |
 | --- | --- |
 | `/c/:slug` | Public campaign page: the offer, expected price, progress, deadline and outcome, plus the free reservation form |
+| `/verify?token=` | Opened from the verification email. The fan confirms their reservation with a button. |
+| `/dev/inbox` | Development only: verification emails the backend captured locally |
 
 ```sh
 npm start                    # dev server on http://localhost:4200, proxies /api to port 8000

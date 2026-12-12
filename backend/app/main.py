@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from .deps import Clock, utc_now
+from .dev_api import router as dev_router
 from .reservations.api import router as campaigns_router
 from .reservations.public_api import router as public_router
 from .settings import Settings
@@ -21,6 +22,7 @@ def create_app(settings: Settings | None = None, *, clock: Clock = utc_now) -> F
 
     app.include_router(campaigns_router)
     app.include_router(public_router)
+    app.include_router(dev_router)
     return app
 
 

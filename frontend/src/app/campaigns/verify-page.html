@@ -1,0 +1,25 @@
+<section class="card">
+  @if (!token()) {
+    <h1>Link incomplete</h1>
+    <p>This confirmation link is missing its code. Open the full link from your email.</p>
+  } @else {
+    @switch (state()) {
+      @case ('confirmed') {
+        <h1>{{ result()!.message }}</h1>
+        <p>Thanks! Your free reservation now counts toward the target. You'll hear from the organizer if the event goes ahead.</p>
+        <a class="button" [routerLink]="['/c', result()!.slug]">See the campaign</a>
+      }
+      @case ('failed') {
+        <h1>Not confirmed</h1>
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @default {
+        <h1>Confirm your reservation</h1>
+        <p>Your reservation is free and only counts once you confirm it.</p>
+        <button type="button" (click)="confirm()" [disabled]="state() === 'confirming'">
+          {{ state() === 'confirming' ? 'Confirming…' : 'Confirm my reservation' }}
+        </button>
+      }
+    }
+  }
+</section>

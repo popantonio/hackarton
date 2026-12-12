@@ -1,0 +1,124 @@
+{
+  "id": "beach-please-2026",
+  "name": "Beach, Please! 2026",
+  "location": "Costinești, Romania",
+  "currency": "EUR",
+  "dates": {
+    "start": "2026-07-08",
+    "end": "2026-07-12",
+    "source": "https://beachplease.iabilet.ro/bilete-beach-please-festival-2026-113115/"
+  },
+  "ron_per_eur": {
+    "value": 5.3497,
+    "as_of": "2026-12-10",
+    "note": "BNR reference rate",
+    "source": "https://www.bugetul.ro/curs-valutar-bnr-10-decembrie-2026/"
+  },
+  "genres": [
+    {
+      "name": "hip-hop",
+      "source": "https://en.wikipedia.org/wiki/Beach,_Please!_Festival"
+    },
+    {
+      "name": "trap",
+      "source": "https://festivawl.com/festivals/beach-please/2026-lineup-bp/"
+    }
+  ],
+  "artists": [
+    {
+      "name": "Don Toliver",
+      "aliases": [],
+      "source": "https://festivawl.com/festivals/beach-please/2026-lineup-bp/"
+    },
+    {
+      "name": "Future",
+      "aliases": [],
+      "source": "https://festivawl.com/festivals/beach-please/2026-lineup-bp/"
+    },
+    {
+      "name": "Playboi Carti",
+      "aliases": [],
+      "source": "https://festivawl.com/festivals/beach-please/2026-lineup-bp/"
+    },
+    {
+      "name": "Quavo",
+      "aliases": [],
+      "source": "https://festivawl.com/festivals/beach-please/2026-lineup-bp/"
+    },
+    {
+      "name": "Yeat",
+      "aliases": [],
+      "source": "https://festivawl.com/festivals/beach-please/2026-lineup-bp/"
+    },
+    {
+      "name": "Tyla",
+      "aliases": [],
+      "source": "https://festivawl.com/festivals/beach-please/2026-lineup-bp/"
+    },
+    {
+      "name": "Ski Mask The Slump God",
+      "aliases": [],
+      "source": "https://festivawl.com/festivals/beach-please/2026-lineup-bp/"
+    },
+    {
+      "name": "Tyga",
+      "aliases": [],
+      "source": "https://festivawl.com/festivals/beach-please/2026-lineup-bp/"
+    },
+    {
+      "name": "M.G.L.",
+      "aliases": [
+        "MGL"
+      ],
+      "source": "https://www.youtube.com/watch?v=4gDg8gowJhg"
+    }
+  ],
+  "price_tiers": [
+    {
+      "name": "General Access",
+      "price": 182,
+      "currency": "EUR",
+      "days": 5,
+      "source": "https://8pm.ro/events/beach-please-festival-2026-nibiru-2026-07-08/"
+    },
+    {
+      "name": "Ultra VIP",
+      "price": 398,
+      "currency": "EUR",
+      "days": 5,
+      "source": "https://8pm.ro/events/beach-please-festival-2026-nibiru-2026-07-08/"
+    },
+    {
+      "name": "General Access (lei)",
+      "price": 1203,
+      "currency": "RON",
+      "days": 5,
+      "source": "https://www.infomusic.ro/agenda/beach-please-festival-2026/"
+    },
+    {
+      "name": "General Access 1 day",
+      "price": 515,
+      "currency": "RON",
+      "days": 1,
+      "source": "https://www.infomusic.ro/agenda/beach-please-festival-2026/"
+    }
+  ],
+  "youtube": {
+    "channel_ids": [
+      {
+        "id": "UC7v5tl4HZB1aFaa5k5_BUHQ",
+        "title": "BEACH, PLEASE! Festival"
+      }
+    ],
+    "video_ids": [
+      {
+        "id": "ggvnEXTUdt0",
+        "title": "BEACH, PLEASE! FESTIVAL 2025 — Official Aftermovie"
+      },
+      {
+        "id": "4gDg8gowJhg",
+        "title": "M.G.L. - LIVE @ Beach, Please! 2026 (FULL)"
+      }
+    ]
+  }
+}

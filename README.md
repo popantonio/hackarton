@@ -25,9 +25,9 @@ address printed in the terminal.
    enter a headliner, event concept, or both, and a positive EUR ticket price.
    **Check announcement** shows the artists, prices (lei converted to EUR) and
    announcement type it found. Select **Run scenario**, then **Check run status** while
-   pending. The `choice-v1` model answers for every persona in the uploaded
-   panel, so a higher price lowers support and a named headliner raises what
-   lineup fans would pay. Its coefficients are assumptions; see the
+   pending. The `choice-v2` model answers for every persona in the uploaded
+   panel, so a higher price lowers support, and naming artists that fans
+   mentioned raises their support. Its coefficients are assumptions; see the
    [simulation guide](docs/simulation.md#model-choices). Set
    `HACKARTON_SIMULATION=fixture` before starting the organizer to replay the
    eight fixed sample answers instead.

@@ -10,7 +10,7 @@ from fan_data.panel import demo_panel
 
 from . import Scenario, SimulationRun, fixture_run
 from .evaluation import HOLDOUT, evaluate
-from .providers import ChatProvider, ChoiceModel
+from .providers import ChatProvider, ChoiceModel, ChoiceModelV2
 
 
 def _arguments() -> argparse.Namespace:
@@ -25,7 +25,7 @@ def _arguments() -> argparse.Namespace:
     check.add_argument("--survey", type=Path, default=HOLDOUT)
     for action in (run, check):
         action.add_argument("--panel", help="fan_data JSON file or - for stdin. Default: demo panel")
-        action.add_argument("--provider", choices=("choice", "chat"), default="choice")
+        action.add_argument("--provider", choices=("choice", "choice-v2", "chat"), default="choice")
         action.add_argument("--batch-size", type=int, default=25)
         action.add_argument("--retries", type=int, default=1)
     for action in (demo, run):
@@ -47,7 +47,7 @@ def _run(args: argparse.Namespace) -> dict:
         run = fixture_run()
         run.execute()
     else:
-        provider = ChoiceModel() if args.provider == "choice" else ChatProvider(
+        provider = ChoiceModel() if args.provider == "choice" else ChoiceModelV2() if args.provider == "choice-v2" else ChatProvider(
             os.getenv("HACKARTON_CHAT_URL", ""), os.getenv("HACKARTON_MODEL", ""),
             os.getenv("HACKARTON_API_KEY", ""),
         )

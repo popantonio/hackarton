@@ -74,7 +74,7 @@ function scenarioScreen({ upload, scenario }, problem) {
     <details><summary>Use a sample scenario</summary>${choices(options)}</details>`) +
     card('Latest simulated run', `<span class="status">${escape(scenario.status)}</span>
       <h3>${escape(offerName(scenario.offer))}</h3><p>€${scenario.offer.price_eur} ticket · ${escape(scenario.upload.name)}${scenario.offer.announcement_text ? ' · from an announcement' : ''}</p>
-      <small>New runs use the active upload to generate 2,000 personas, and the choice model answers for each one, reacting to the price, headliner and concept.</small>${runStatus(scenario)}`);
+      <small>New runs use the active upload to generate 2,000 personas, and choice-v2 answers for each one, reacting to the price, the artists named and each fan's traits.</small>${runStatus(scenario)}`);
 }
 
 function campaignScreen({ campaign, emailPreview, publicLink }) {

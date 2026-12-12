@@ -96,6 +96,28 @@ keep each person's draws paired across batches, retries and price changes.
 The coefficients are assumptions. Use this baseline for exploring the workflow,
 and treat demand estimates as uncertain.
 
+`choice-v2` (`simulation.providers.ChoiceModelV2`, `--provider choice-v2`) is
+the organizer default. It is also uncalibrated: nothing below was fitted to
+ticket sales, so read its numbers as directional. Each factor multiplies a
+persona's budget, and each has a test for its direction.
+
+| Factor | Assumption |
+| --- | --- |
+| Starting budget | The festival's full-run price at its cheapest published per-day rate (Beach Please €182), or €60 without a profile, with log standard deviation 0.45 |
+| Price sensitivity | `high` ×0.7, `low` ×1.3, `medium` and `unknown` ×1 |
+| Engagement | `repeat` ×1.1, `superfan` ×1.25 |
+| Favorite announced | ×1.35 and +0.5 log-odds when the headliner or announcement names an artist the fan mentioned |
+| Favorites missing | ×0.9 when the fan mentioned artists but none are announced |
+| Lineup interest | ×1.1 when the fan cares about lineups and artists are announced |
+| Value segment, stream | ×0.85 and ×0.5, as in `choice-v1` |
+
+Personas from version 1 panels have no traits. For them, a named artist gives
+lineup personas ×1.2. A declined offer's objection is the strongest negative
+factor: `price` when the budget is below the price, then `lineup`, `access`,
+`experience`, and `timing` for general fans. Persona-based seeds keep each
+fan's draws paired across prices and offers, so comparisons between drafts
+are less noisy than independent runs.
+
 `--provider chat` opts into sending the offer and synthetic personas to a
 trusted HTTPS JSON chat service. Configure `HACKARTON_CHAT_URL` with the full
 endpoint path, `HACKARTON_MODEL` and `HACKARTON_API_KEY` in the environment.

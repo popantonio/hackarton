@@ -165,3 +165,16 @@ button:disabled {
 .loading {
   color: var(--muted);
 }
+
+.resend {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+
+button.link {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+}

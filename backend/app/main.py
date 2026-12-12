@@ -12,8 +12,10 @@ from .settings import Settings
 
 
 def create_app(settings: Settings | None = None, *, clock: Clock = utc_now) -> FastAPI:
+    settings = settings or Settings.from_env()
+    settings.check()
     app = FastAPI(title="Hackarton API")
-    app.state.settings = settings or Settings.from_env()
+    app.state.settings = settings
     app.state.clock = clock
 
     @app.get("/api/health", tags=["health"])

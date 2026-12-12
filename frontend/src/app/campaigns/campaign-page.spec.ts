@@ -80,6 +80,31 @@ describe('CampaignPage', () => {
     expect(page.querySelector('form')).toBeNull();
   });
 
+  it('lets the fan ask for the email again', async () => {
+    const page = await open(OPEN);
+    await submit(page, 'ana@example.com');
+    http.expectOne(`/api/public/campaigns/${OPEN.slug}/reservations`).flush({ message: 'Check your inbox' });
+    await fixture.whenStable();
+    (page.querySelector('button.link') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    const again = http.expectOne(`/api/public/campaigns/${OPEN.slug}/reservations`);
+    expect(again.request.body).toEqual({ email: 'ana@example.com' });
+    again.flush({ message: 'Check your inbox' });
+  });
+
+  it('shows the reason when sending is refused or fails', async () => {
+    const page = await open(OPEN);
+    await submit(page, 'ana@example.com');
+    http
+      .expectOne(`/api/public/campaigns/${OPEN.slug}/reservations`)
+      .flush(
+        { detail: "We couldn't send your confirmation email right now. Please try again in a few minutes." },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+    await fixture.whenStable();
+    expect(page.querySelector('[role=alert]')?.textContent).toContain("couldn't send your confirmation email");
+  });
+
   it('does not send an invalid email', async () => {
     const page = await open(OPEN);
     await submit(page, 'not-an-email');

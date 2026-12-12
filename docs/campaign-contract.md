@@ -77,8 +77,8 @@ Anyone with a published campaign's link can use these endpoints. Drafts are neve
 | Method and path | Body | Result |
 | --- | --- | --- |
 | `GET /api/public/campaigns/{slug}` | | The public view below, or `404` |
-| `POST /api/public/campaigns/{slug}/reservations` | `{ "email": "ana@example.com" }` | `202` with a message asking the fan to confirm by email. `409` once the campaign has closed. `422` for an invalid address. |
-| `POST /api/public/reservations/verify` | `{ "token": "..." }` | `200` with `{ "slug", "already_confirmed", "message" }`. `404` for an unknown or replaced link, `409` if the campaign closed first, `410` for an expired link. |
+| `POST /api/public/campaigns/{slug}/reservations` | `{ "email": "ana@example.com" }` | `202` with a message asking the fan to confirm by email. Sending the same address again re-sends the email. `409` once the campaign has closed. `422` for an invalid address. `429` when rate-limited. `503` if the email could not be sent. |
+| `POST /api/public/reservations/verify` | `{ "token": "..." }` | `200` with `{ "slug", "already_confirmed", "message" }`. `404` for an unknown or replaced link, `409` if the campaign closed first, `410` for an expired link. `429` when rate-limited. |
 
 The public view contains only what fans need. It has no campaign ID, workspace or scenario ID.
 
@@ -111,5 +111,6 @@ Other rules:
 - **Links:** a link works for `HACKARTON_VERIFICATION_TTL_HOURS` hours (48 by default) and only while the campaign is open. Only a hash of the token is stored. A new request replaces the previous link, and a request after confirming sends nothing.
 - **The cutoff:** confirming re-reads the campaign inside the same write lock that finalization uses. A confirmation at or after the deadline, or one that reaches the database after the outcome was recorded, is refused and never counts.
 - **Local email capture:** with `HACKARTON_EMAIL_BACKEND=capture` (the default), emails are stored in the database instead of being sent. `GET /api/dev/outbox` lists them, and the Angular **Dev inbox** at `/dev/inbox` shows them with their links, so a demo fan can complete the flow without an email provider. The endpoint returns `404` with any other email backend.
+- **Real email:** [Real email delivery](email-delivery.md) covers SMTP setup, the staging mailbox check, delivery failures and rate limits.
 
 The full interactive API reference is at <http://127.0.0.1:8000/docs> while the backend is running.

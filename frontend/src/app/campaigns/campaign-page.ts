@@ -68,6 +68,12 @@ export class CampaignPage {
     });
   }
 
+  /** Ask for the confirmation email again, for the same address. */
+  protected resend(): void {
+    this.submitState.set('idle');
+    this.reserve();
+  }
+
   protected reserve(): void {
     if (this.email.invalid) {
       this.email.markAsTouched();
@@ -81,11 +87,13 @@ export class CampaignPage {
       },
       error: (error: HttpErrorResponse) => {
         this.submitState.set('error');
+        const detail = typeof error.error?.detail === 'string' ? error.error.detail : null;
         if (error.status === 409) {
           this.submitMessage.set('Reservations for this campaign have closed.');
           this.load(this.slug());
-        } else if (error.status === 422 && typeof error.error?.detail === 'string') {
-          this.submitMessage.set(error.error.detail);
+        } else if (detail) {
+          // Invalid address (422), too many attempts (429) or email delivery trouble (503).
+          this.submitMessage.set(detail);
         } else if (error.status === 422) {
           this.submitMessage.set('Enter a valid email address, for example ana@example.com.');
         } else {

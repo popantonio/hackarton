@@ -68,7 +68,7 @@ class VerificationTests(unittest.TestCase):
         self.assertIn("will not be charged", email["body"])
 
     def test_the_dev_outbox_is_off_unless_emails_are_captured(self):
-        settings = Settings(database=self.database, email_backend="smtp")
+        settings = Settings(database=self.database, email_backend="smtp", smtp_host="smtp.test")
         client = self.enterContext(TestClient(create_app(settings, clock=self.clock)))
         self.assertEqual(client.get("/api/dev/outbox").status_code, 404)
 

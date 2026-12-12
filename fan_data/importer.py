@@ -50,14 +50,14 @@ class UploadError(ValueError):
         self.report = report
 
 
-def clean_text(text: str) -> str:
-    """Normalize fan text and remove contact details before storage."""
+def clean_text(text: str, *, id_patterns: tuple[re.Pattern[str], ...] = ()) -> str:
+    """Normalize fan text, then remove contact details and source-specific identifiers."""
     normalized = unicodedata.normalize("NFKC", text)
     visible = "".join(
         char for char in normalized
         if char.isprintable() or char.isspace()
     )
-    for pattern in (_LINK, _EMAIL, _HANDLE, _PHONE):
+    for pattern in (_LINK, _EMAIL, _HANDLE, *id_patterns, _PHONE):
         visible = pattern.sub(" ", visible)
     # Keep emoji reactions, but ignore punctuation left by contact removal.
     if any(c.isalnum() or unicodedata.category(c) == "So" for c in visible):

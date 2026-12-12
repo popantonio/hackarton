@@ -7,7 +7,6 @@ import json
 import os
 import re
 import sys
-import unicodedata
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
@@ -87,8 +86,7 @@ def _sources(profile: dict):
 
 
 def _comment_text(snippet: dict) -> str:
-    text = unicodedata.normalize("NFKC", snippet["textDisplay"])
-    text = clean_text(CHANNEL_ID.sub(" ", text))
+    text = clean_text(snippet["textDisplay"], id_patterns=(CHANNEL_ID,))
     name = clean_text(snippet.get("authorDisplayName", ""))
     if name:
         pattern = r"(?<!\w)" + re.escape(name) + r"(?!\w)"

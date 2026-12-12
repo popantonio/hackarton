@@ -147,3 +147,13 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("no configured YouTube", diagnostics)
         self.http.assert_not_called()
+
+    def test_channel_id_reconstructed_by_unicode_cleaning_is_removed_before_export(self):
+        page = json.loads(PAGE_TWO)
+        snippet = page["items"][0]["snippet"]["topLevelComment"]["snippet"]
+        snippet["textDisplay"] = "Live updates by " + AUTHOR[:6] + "\u200b" + AUTHOR[6:]
+        self.replay(json.dumps(page).encode(), PAGE_TWO, PAGE_TWO)
+        status, _, _ = self.run_cli()
+        self.assertEqual(status, 0)
+        with self.destination.open(encoding="utf-8", newline="") as stream:
+            self.assertEqual([row["text"] for row in csv.DictReader(stream)], ["Live updates by"])

@@ -1,6 +1,6 @@
-# Hackarton web
+# AI, Please! web
 
-The Angular app for Hackarton's fan-facing pages. See the repository [README](../README.md#run-the-frontend) to run it with the backend.
+The Angular app for the fan-facing pages of AI, Please! See the repository [README](../README.md#run-the-frontend) to run it with the backend.
 
 | Route | Page |
 | --- | --- |

@@ -1,13 +1,13 @@
 ---
 name: hackarton-code-review
-description: Review Hackarton pull requests, diffs, and Beads implementation work for fan-data ingestion, synthetic persona simulation, organizer workflows, and verified fan reservations. Use for code reviews, regression checks, and review fixes requested for this project.
+description: Review AI, Please! pull requests, diffs, and Beads implementation work for fan-data ingestion, synthetic persona simulation, organizer workflows, and verified fan reservations. Use for code reviews, regression checks, and review fixes requested for this project.
 ---
 
-# Hackarton Code Review
+# AI, Please! Code Review
 
 ## Establish review scope
 
-- Verify the repository is Hackarton using the Git remote or the checked-in Beads backlog. Forks and worktrees can use the same skill.
+- Identify the AI, Please! repository using the Git remote or the checked-in Beads backlog. Forks and worktrees can use the same skill.
 - Identify the actual change under review, including the base for a branch or pull request. Read applicable repository guidance and the relevant Bead's acceptance criteria with `bd show <id>`. Use the checked-in `.beads/issues.jsonl` if the checkout has no working Beads database. If there is no implementation diff, say what was available to review.
 - Review the changed behavior through its normal entry point and the contracts it crosses. Inspect callers and existing tests before reporting a regression. Apply the checks below to the affected parts of the product and use the repository's current stack and commands.
 

@@ -24,8 +24,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     email = Email(
         to=args[0],
-        subject="Hackarton test email",
-        body="If you can read this, Hackarton can deliver verification emails through your SMTP provider.\n",
+        subject="AI, Please! test email",
+        body="Your SMTP provider delivered this verification email from AI, Please!\n",
     )
     try:
         SmtpMailer(settings.smtp).send(email, now=utc_now())

@@ -1,6 +1,6 @@
-# Hackarton
+# AI, Please!
 
-Hackarton helps festival organizers, labels, and artist teams test headliners, ticket prices, and event concepts with synthetic audiences built from fan comments and livestream chat. Organizers can then collect verified, no-charge reservations from real fans before confirming an event.
+AI, Please! helps festival organizers, labels, and artist teams test headliners, ticket prices, and event concepts with synthetic audiences built from fan comments and livestream chat. Organizers can then collect verified, no-charge reservations from real fans before confirming an event.
 
 ## Run the local organizer demo
 
@@ -205,7 +205,7 @@ bd update hackarton-5rb.1 --claim
 
 ## Use the code-review skill
 
-Open the Hackarton checkout in Codex and invoke the [repository skill](.agents/skills/hackarton-code-review/SKILL.md) with your task ID.
+Open the AI, Please! checkout in Codex and invoke the [repository skill](.agents/skills/hackarton-code-review/SKILL.md) with your task ID.
 
 ```text
 $hackarton-code-review Review my current changes for hackarton-5rb.1.

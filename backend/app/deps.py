@@ -10,12 +10,13 @@ from fastapi import Depends, Request
 
 from .db import open_database
 from .mail import SCHEMA as MAIL_SCHEMA
-from .mail import CaptureMailer, Mailer
+from .mail import CaptureMailer, Mailer, SmtpMailer
+from .ratelimit import SCHEMA as RATE_LIMIT_SCHEMA
 from .reservations.store import SCHEMA as RESERVATIONS_SCHEMA
 from .settings import Settings
 
 Clock = Callable[[], datetime]
-SCHEMA = RESERVATIONS_SCHEMA + MAIL_SCHEMA
+SCHEMA = RESERVATIONS_SCHEMA + MAIL_SCHEMA + RATE_LIMIT_SCHEMA
 
 
 def utc_now() -> datetime:
@@ -40,10 +41,16 @@ def get_db(request: Request) -> Iterator[sqlite3.Connection]:
 
 
 def get_mailer(request: Request, db: sqlite3.Connection = Depends(get_db)) -> Mailer:
-    backend = request.app.state.settings.email_backend
-    if backend == "capture":
-        return CaptureMailer(db)
-    raise RuntimeError(f"Unknown email backend {backend!r}.")
+    settings: Settings = request.app.state.settings
+    if settings.email_backend == "smtp":
+        return SmtpMailer(settings.smtp)
+    return CaptureMailer(db)
+
+
+def client_ip(request: Request) -> str:
+    """The caller's address. Behind a reverse proxy, run uvicorn with
+    --proxy-headers so this is the fan's address rather than the proxy's."""
+    return request.client.host if request.client else "unknown"
 
 
 def get_workspace_id(request: Request) -> str:

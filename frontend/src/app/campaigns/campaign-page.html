@@ -62,6 +62,10 @@
 
             @if (submitState() === 'sent') {
               <p class="notice success" role="status">{{ submitMessage() }}</p>
+              <p class="resend">
+                Didn't get it? Check your spam folder, or
+                <button type="button" class="link" (click)="resend()">send it again</button>.
+              </p>
             } @else {
               <form (submit)="$event.preventDefault(); reserve()" novalidate>
                 <label for="email">Email address</label>

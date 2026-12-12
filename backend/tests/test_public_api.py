@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.db import to_db_time
 from app.main import create_app
-from app.settings import Settings
+from app.settings import RateLimit, Settings
 
 from .helpers import DEADLINE, START, FixedClock
 
@@ -27,7 +27,10 @@ class PublicCampaignTests(unittest.TestCase):
         self.client = self.client_for("demo")
 
     def client_for(self, workspace):
-        app = create_app(Settings(database=self.database, workspace_id=workspace), clock=self.clock)
+        # Generous resend limit: these tests repeat requests on purpose.
+        settings = Settings(database=self.database, workspace_id=workspace,
+                            emails_per_address=RateLimit(100, timedelta(hours=1)))
+        app = create_app(settings, clock=self.clock)
         return self.enterContext(TestClient(app))
 
     def create_draft(self, target=2):

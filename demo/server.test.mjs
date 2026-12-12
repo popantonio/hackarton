@@ -5,23 +5,34 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { serverOptions } from './access.mjs';
 import { campaignApi } from './campaigns.mjs';
-import { createWorkspace } from './fixtures.mjs';
 import { pipelineRoot } from './pipeline.mjs';
 import { createDemoServer } from './server.mjs';
 
-async function startDemo(t, workspace) {
-  const server = createDemoServer(workspace);
+const accounts = {
+  alice: { password: 'alice-test-password', workspace: 'demo' },
+  bob: { password: 'bob-test-password', workspace: 'Riverside' },
+};
+
+function client(base, name, password) {
+  const headers = name ? { Authorization: 'Basic ' + Buffer.from(`${name}:${password}`).toString('base64') } : {};
+  return {
+    as: (name, password) => client(base, name, password),
+    get: (path) => fetch(base + path, { headers }),
+    submit: (path, body, origin = base) => fetch(base + path, {
+      method: 'POST', headers: { ...headers, Origin: origin }, body, redirect: 'manual',
+    }),
+  };
+}
+
+async function startDemo(t, options = {}) {
+  const server = createDemoServer({ accounts, ...options });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;
-  return {
-    get: (path) => fetch(base + path),
-    submit: (path, body, origin = base) => fetch(base + path, {
-      method: 'POST', headers: { Origin: origin }, body, redirect: 'manual',
-    }),
-  };
+  return client(base, 'alice', accounts.alice.password);
 }
 
 async function readPage(app, path) {
@@ -59,6 +70,65 @@ async function upload(app, data, name) {
   form.set('csv', new Blob([data], { type: 'text/csv' }), name);
   return app.submit('/upload/file', form);
 }
+
+test('private screens and form actions require organizer credentials', async (t) => {
+  const alice = await startDemo(t);
+  for (const guest of [alice.as(), alice.as('alice', accounts.bob.password)]) {
+    for (const path of ['/', '/upload', '/scenario', '/report', '/campaign']) {
+      const response = await guest.get(path);
+      assert.equal(response.status, 401);
+      assert.match(response.headers.get('www-authenticate'), /^Basic /);
+    }
+    for (const path of ['/upload/file', '/upload/chat', '/scenario/run', '/campaign/draft', '/campaign/publish']) {
+      assert.equal((await guest.submit(path)).status, 401);
+    }
+  }
+});
+
+test('a connected organizer needs explicit accounts and distinct service keys', () => {
+  const env = { HACKARTON_CAMPAIGN_API: 'http://127.0.0.1:8000' };
+  assert.throws(() => serverOptions(env), /HACKARTON_ORGANIZERS/);
+  env.HACKARTON_ORGANIZERS = JSON.stringify(accounts);
+  const key = 'x'.repeat(32);
+  env.HACKARTON_CAMPAIGN_KEYS = JSON.stringify({ demo: key });
+  assert.throws(() => serverOptions(env), /Each connected workspace needs/);
+  env.HACKARTON_CAMPAIGN_KEYS = JSON.stringify({ demo: key, Riverside: key });
+  assert.throws(() => serverOptions(env), /its own campaign API key/);
+});
+
+test('two organizers upload and review their own data and only the owner can publish the draft', async (t) => {
+  const alice = await startDemo(t);
+  const bob = alice.as('bob', accounts.bob.password);
+  const fan = alice.as();
+  assert.equal((await fan.get('/favicon.ico')).status, 404);
+  const csv = 'source_type,text\ncomment,More live music';
+  assert.equal((await upload(alice, csv, 'alice.csv')).status, 303);
+  assert.equal((await upload(bob, csv, 'bob.csv')).status, 303);
+  assert.doesNotMatch(await readPage(alice, '/upload'), /bob\.csv/);
+  assert.doesNotMatch(await readPage(bob, '/upload?workspace=demo'), /alice\.csv/);
+
+  const run = formAction(await readPage(alice, '/scenario'), '/scenario/run');
+  const offer = new URLSearchParams({ concept: 'Alice live', price_eur: '45' });
+  assert.equal((await bob.submit(run, offer)).status, 409);
+  assert.equal((await alice.submit(run, offer)).status, 303);
+  await waitForStatus(alice, 'completed');
+  const approval = formAction(await readPage(alice, '/report'), '/campaign/draft');
+  const bobReport = await readPage(bob, '/report');
+  assert.doesNotMatch(bobReport, /Alice live|alice\.csv/);
+  assert.equal((await bob.submit(approval)).status, 409);
+  assert.equal((await bob.submit(formAction(bobReport, '/campaign/draft'))).status, 303);
+  assert.equal((await alice.submit(approval)).status, 303);
+  const draft = await readPage(alice, '/campaign');
+  const publish = formAction(draft, '/campaign/publish');
+  assert.equal((await fan.get('/c/' + publish.split('=')[1])).status, 404);
+  assert.equal((await bob.submit(publish)).status, 409);
+  assert.equal((await bob.submit(formAction(draft, '/campaign/email-preview'))).status, 409);
+  assert.equal(await readPage(alice, '/campaign'), draft);
+  const published = await followAction(alice, draft, publish, '/campaign');
+  const [, link] = published.match(/href="(\/c\/[^"]+)"/);
+  assert.match(await readPage(fan, link), /Alice live/);
+  assert.match(await readPage(bob, '/campaign'), /Private draft/);
+});
 
 test('a fresh demo has a completed scenario to review and no campaign', async (t) => {
   const app = await startDemo(t);
@@ -180,25 +250,25 @@ test('the reservations API receives the reviewed offer and a failed publication 
   const api = createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk;
-    requests.push([req.method, req.url, body && JSON.parse(body)]);
+    requests.push([req.method, req.url, body && JSON.parse(body), req.headers.authorization]);
     const [status, payload] = replies.shift();
     res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
   });
   api.listen(0, '127.0.0.1');
   await once(api, 'listening');
   t.after(() => new Promise((resolve) => api.close(resolve)));
-  const campaigns = campaignApi(`http://127.0.0.1:${api.address().port}`, 'https://fans.example');
-  const workspace = createWorkspace(new Date('2027-01-01T00:00:00Z'), undefined, campaigns);
-  const app = await startDemo(t, workspace);
+  const token = 'a'.repeat(32);
+  const campaigns = campaignApi(`http://127.0.0.1:${api.address().port}`, 'https://fans.example', token);
+  const app = await startDemo(t, { clock: () => new Date('2027-01-01T00:00:00Z'), campaignsFor: () => campaigns });
   const path = formAction(await readPage(app, '/scenario'), '/scenario/run');
   assert.equal((await app.submit(path, new URLSearchParams(scenario))).status, 303);
   await waitForStatus(app, 'completed');
-  draft.run_id = workspace.read().scenario.id;
   const report = await readPage(app, '/report');
+  draft.run_id = formAction(report, '/campaign/draft').split('=')[1];
   assert.equal((await app.submit(formAction(report, '/campaign/draft'))).status, 303);
   assert.deepEqual(requests[0], ['POST', '/api/campaigns', {
     run_id: draft.run_id, scenario: draft.scenario, target: draft.target, deadline: draft.deadline,
-  }]);
+  }, `Bearer ${token}`]);
   const privatePage = await readPage(app, '/campaign');
   assert.match(privatePage, /Night Tram · Day show/);
   assert.match(privatePage, /Ticket price<\/dt><dd>€42.75/);
@@ -207,12 +277,12 @@ test('the reservations API receives the reviewed offer and a failed publication 
   assert.equal(await readPage(app, '/campaign'), privatePage);
   const published = await followAction(app, privatePage, publish, '/campaign');
   assert.match(published, /href="https:\/\/fans.example\/c\/fan-link"/);
-  assert.deepEqual(requests.slice(1), Array(2).fill(['POST', '/api/campaigns/api-draft/publish', '']));
+  assert.deepEqual(requests.slice(1), Array(2).fill(['POST', '/api/campaigns/api-draft/publish', '', `Bearer ${token}`]));
 });
 
 test('a fixture draft cannot be published at its deadline', async (t) => {
   let now = new Date('2027-01-01T18:00:00Z');
-  const app = await startDemo(t, createWorkspace(() => now));
+  const app = await startDemo(t, { clock: () => now });
   await app.submit(formAction(await readPage(app, '/report'), '/campaign/draft'));
   const draft = await readPage(app, '/campaign');
   now = new Date('2027-01-08T18:00:00Z');
@@ -290,20 +360,20 @@ test('invalid offers preserve the form and latest run', async (t) => {
 
 test('pending and failed runs cannot be approved and late work cannot replace a newer run', async (t) => {
   const jobs = [];
-  const workspace = createWorkspace(new Date(), () => new Promise((resolve, reject) => jobs.push({ resolve, reject })));
-  const app = await startDemo(t, workspace);
+  const execute = (id) => new Promise((resolve, reject) => jobs.push({ id, resolve, reject }));
+  const app = await startDemo(t, { execute });
   const initialDraft = await readPage(app, '/campaign');
   const path = formAction(await readPage(app, '/scenario'), '/scenario/run');
   const submit = (values) => app.submit(path, new URLSearchParams({ ...values, price_eur: '0.50' }));
   assert.equal((await submit({ headliner: 'Night Tram' })).status, 303);
-  const first = workspace.read().scenario.id;
+  const first = jobs[0].id;
   const pending = await waitForStatus(app, 'pending');
   assert.match(pending, /Check run status/);
   assert.doesNotMatch(pending, /Approve as private draft/);
   assert.doesNotMatch(await readPage(app, '/report'), /Approve as private draft/);
   assert.equal((await app.submit(`/campaign/draft?run=${first}`)).status, 409);
   assert.equal((await submit({ concept: 'Day show' })).status, 303);
-  const second = workspace.read().scenario.id;
+  const second = jobs[1].id;
   assert.notEqual(first, second);
   jobs[1].reject(new Error('Fixture unavailable'));
   jobs[0].resolve({ status: 'completed' });

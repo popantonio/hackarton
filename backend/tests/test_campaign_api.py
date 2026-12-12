@@ -8,9 +8,9 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.reservations.contract import CampaignView
-from app.settings import Settings
+from app.settings import Settings, SettingsError
 
-from .helpers import DEADLINE, START, FixedClock
+from .helpers import CAMPAIGN_KEYS, DEADLINE, START, FixedClock, campaign_headers
 
 FIXTURES = Path(__file__).resolve().parent.parent / "app" / "reservations" / "fixtures" / "campaigns.json"
 
@@ -30,11 +30,16 @@ class CampaignApiTests(unittest.TestCase):
         temp = self.enterContext(tempfile.TemporaryDirectory())
         self.database = Path(temp) / "api.db"
         self.clock = FixedClock()
+        self.app = create_app(Settings(database=self.database, campaign_keys=CAMPAIGN_KEYS), clock=self.clock)
         self.client = self.client_for("demo")
 
     def client_for(self, workspace):
-        app = create_app(Settings(database=self.database, workspace_id=workspace), clock=self.clock)
-        return self.enterContext(TestClient(app))
+        return self.enterContext(TestClient(self.app, headers=campaign_headers(workspace)))
+
+    def test_workspace_service_keys_must_be_distinct(self):
+        key = CAMPAIGN_KEYS["demo"]
+        with self.assertRaises(SettingsError):
+            create_app(Settings(campaign_keys={"one": key, "two": key}))
 
     def test_approving_a_scenario_creates_a_private_draft(self):
         response = self.client.post("/api/campaigns", json=draft_body())
@@ -68,9 +73,28 @@ class CampaignApiTests(unittest.TestCase):
     def test_campaigns_from_other_workspaces_are_not_found(self):
         campaign_id = self.client.post("/api/campaigns", json=draft_body()).json()["id"]
         other = self.client_for("other")
+        other.headers["X-Workspace-Id"] = "demo"
         self.assertEqual(other.get(f"/api/campaigns/{campaign_id}").status_code, 404)
+        self.assertEqual(other.post(f"/api/campaigns/{campaign_id}/publish").status_code, 404)
         self.assertEqual(other.get("/api/campaigns").json(), [])
+        self.assertEqual(other.post("/api/campaigns", json=draft_body()).status_code, 201)
+        self.assertEqual([c["id"] for c in self.client.get("/api/campaigns").json()], [campaign_id])
         self.assertEqual(self.client.get("/api/campaigns/missing").status_code, 404)
+
+    def test_missing_and_invalid_credentials_cannot_read_or_change_a_campaign(self):
+        draft = self.client.post("/api/campaigns", json=draft_body()).json()
+        path = f"/api/campaigns/{draft['id']}"
+        guest = self.enterContext(TestClient(self.app))
+        invalid_headers = [{}, {"Authorization": "Bearer invalid"}, {"Authorization": "Basic YTpi"},
+                           {"X-Workspace-Id": "demo"}]
+        for headers in invalid_headers:
+            self.assertEqual(guest.post("/api/campaigns", json=draft_body(), headers=headers).status_code, 401)
+            self.assertEqual(guest.get("/api/campaigns", headers=headers).status_code, 401)
+            self.assertEqual(guest.get(path, headers=headers).status_code, 401)
+            self.assertEqual(guest.post(path + "/publish", headers=headers).status_code, 401)
+        self.assertEqual(self.client.get(path).json(), draft)
+        published = self.client.post(path + "/publish").json()
+        self.assertEqual(guest.get("/api/public/campaigns/" + published["public_slug"]).status_code, 200)
 
 
 class FixtureTests(unittest.TestCase):

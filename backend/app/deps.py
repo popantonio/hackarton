@@ -5,8 +5,10 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable, Iterator
 from datetime import datetime, timezone
+from secrets import compare_digest
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .db import open_database
 from .mail import SCHEMA as MAIL_SCHEMA
@@ -53,7 +55,14 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def get_workspace_id(request: Request) -> str:
-    """The organizer's workspace. Replace with the signed-in organizer's
-    workspace once authentication exists; never read it from the client."""
-    return request.app.state.settings.workspace_id
+def get_workspace_id(
+    settings: Settings = Depends(get_settings),
+    auth: HTTPAuthorizationCredentials | None = Depends(HTTPBearer(auto_error=False)),
+) -> str:
+    """Resolve the organizer service's workspace from its provisioned API key."""
+    if auth:
+        supplied = auth.credentials.encode()
+        for workspace, token in settings.campaign_keys.items():
+            if compare_digest(token.encode(), supplied):
+                return workspace
+    raise HTTPException(401, "Campaign service authentication required.", headers={"WWW-Authenticate": "Bearer"})

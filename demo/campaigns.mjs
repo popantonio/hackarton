@@ -27,10 +27,14 @@ export function fixtureCampaigns(clock) {
   };
 }
 
-export function campaignApi(apiOrigin, publicOrigin) {
+export function campaignApi(apiOrigin, publicOrigin, token) {
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{32,}$/.test(token)) {
+    throw new Error('Each connected workspace needs a campaign API key of at least 32 URL-safe characters.');
+  }
   async function post(path, body) {
     const response = await fetch(new URL(path, apiOrigin), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', redirect: 'error',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(body), signal: AbortSignal.timeout(10000),
     });
     if (response.status === 409) throw new CampaignError('This campaign can no longer be published.');

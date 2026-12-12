@@ -3,10 +3,12 @@ import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { concepts, createWorkspace } from './fixtures.mjs';
 import { FormError, submitScenario, uploadFile } from './forms.mjs';
-import { campaignApi, CampaignError } from './campaigns.mjs';
+import { CampaignError, fixtureCampaigns } from './campaigns.mjs';
+import { organizerWorkspaces, serverOptions } from './access.mjs';
 import { renderPage, renderPublicCampaign } from './pages.mjs';
 
 const stylesheet = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
+const organizerPages = new Set(['/', '/upload', '/scenario', '/report', '/campaign']);
 
 function fixtureActions(workspace) {
   const { upload, scenario, campaign, samples } = workspace.read();
@@ -36,26 +38,11 @@ function redirect(res, location) {
 
 function showPage(path, res, workspace) {
   if (path === '/') return redirect(res, '/upload');
-  if (path === '/style.css') {
-    return res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' }).end(stylesheet);
-  }
-  if (path.startsWith('/c/')) {
-    const offer = workspace.publicCampaign(path.slice(3));
-    if (!offer) return res.writeHead(404).end('Campaign not found');
-    return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPublicCampaign(offer));
-  }
-  if (!['/upload', '/scenario', '/report', '/campaign'].includes(path)) {
-    return res.writeHead(404).end('Page not found');
-  }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
     .end(renderPage(path.slice(1), workspace.read()));
 }
 
 async function applyAction(req, res, workspace) {
-  const origin = req.headers.origin;
-  if (origin && origin !== `http://${req.headers.host}`) {
-    return res.writeHead(403).end('Only local workspace actions are allowed');
-  }
   const [path, query] = req.url.split('?');
   const action = fixtureActions(workspace).get(path);
   if (!action) return res.writeHead(404).end('Action not found');
@@ -73,21 +60,42 @@ async function applyAction(req, res, workspace) {
   }
 }
 
-export function createDemoServer(workspace = createWorkspace()) {
+function publicPage(path, res, fixtures) {
+  if (path === '/style.css') {
+    return res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' }).end(stylesheet);
+  }
+  if (!path.startsWith('/c/')) return res.writeHead(404).end('Page not found');
+  const offer = fixtures.publicCampaign(path.slice(3));
+  if (!offer) return res.writeHead(404).end('Campaign not found');
+  return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPublicCampaign(offer));
+}
+
+export function createDemoServer({ accounts, clock = () => new Date(), execute, campaignsFor, origin }) {
+  const fixtures = fixtureCampaigns(clock);
+  const authenticate = organizerWorkspaces(accounts, (id) =>
+    createWorkspace({ id, clock, execute, campaigns: campaignsFor ? campaignsFor(id) : fixtures }));
   return createServer((req, res) => {
     const path = req.url.split('?')[0];
     res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'GET' && !organizerPages.has(path)) {
+      return publicPage(path, res, fixtures);
+    }
+    const workspace = authenticate(req.headers.authorization);
+    if (!workspace) {
+      return res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Organizer workspace", charset="UTF-8"' })
+        .end('Sign in to your organizer workspace.');
+    }
     if (req.method === 'GET') return showPage(path, res, workspace);
-    if (req.method === 'POST') return applyAction(req, res, workspace);
-    res.writeHead(405, { Allow: 'GET, POST' }).end();
+    if (req.method !== 'POST') return res.writeHead(405, { Allow: 'GET, POST' }).end();
+    if (req.headers.origin !== (origin ?? `http://${req.headers.host}`)) {
+      return res.writeHead(403).end('Submit the form from the organizer workspace.');
+    }
+    return applyAction(req, res, workspace);
   });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const campaigns = process.env.HACKARTON_CAMPAIGN_API ? campaignApi(
-    process.env.HACKARTON_CAMPAIGN_API, process.env.HACKARTON_PUBLIC_URL ?? 'http://localhost:4200',
-  ) : undefined;
-  const server = createDemoServer(createWorkspace(undefined, undefined, campaigns));
+  const server = createDemoServer(serverOptions(process.env));
   server.listen(Number(process.argv[2] ?? 4173), '127.0.0.1', () => {
     console.log(`Organizer demo running at http://127.0.0.1:${server.address().port}`);
   });

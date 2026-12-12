@@ -11,7 +11,7 @@ from app.db import to_db_time
 from app.main import create_app
 from app.settings import RateLimit, Settings
 
-from .helpers import DEADLINE, START, FixedClock
+from .helpers import CAMPAIGN_KEYS, DEADLINE, START, FixedClock, campaign_headers
 
 PUBLIC_FIELDS = {
     "slug", "status", "headliner", "concept", "price_eur", "target",
@@ -24,14 +24,11 @@ class PublicCampaignTests(unittest.TestCase):
         temp = self.enterContext(tempfile.TemporaryDirectory())
         self.database = Path(temp) / "api.db"
         self.clock = FixedClock()
-        self.client = self.client_for("demo")
-
-    def client_for(self, workspace):
         # Generous resend limit: these tests repeat requests on purpose.
-        settings = Settings(database=self.database, workspace_id=workspace,
+        settings = Settings(database=self.database, campaign_keys=CAMPAIGN_KEYS,
                             emails_per_address=RateLimit(100, timedelta(hours=1)))
         app = create_app(settings, clock=self.clock)
-        return self.enterContext(TestClient(app))
+        self.client = self.enterContext(TestClient(app))
 
     def create_draft(self, target=2):
         body = {
@@ -40,10 +37,10 @@ class PublicCampaignTests(unittest.TestCase):
             "target": target,
             "deadline": DEADLINE.isoformat(),
         }
-        return self.client.post("/api/campaigns", json=body).json()
+        return self.client.post("/api/campaigns", json=body, headers=campaign_headers()).json()
 
     def publish(self, campaign_id):
-        return self.client.post(f"/api/campaigns/{campaign_id}/publish")
+        return self.client.post(f"/api/campaigns/{campaign_id}/publish", headers=campaign_headers())
 
     def published_slug(self, target=2):
         return self.publish(self.create_draft(target)["id"]).json()["public_slug"]
@@ -77,8 +74,9 @@ class PublicCampaignTests(unittest.TestCase):
 
     def test_other_workspaces_cannot_publish(self):
         draft = self.create_draft()
-        self.assertEqual(self.client_for("other").post(f"/api/campaigns/{draft['id']}/publish").status_code, 404)
-        self.assertEqual(self.client.get(f"/api/campaigns/{draft['id']}").json()["status"], "draft")
+        path = f"/api/campaigns/{draft['id']}"
+        self.assertEqual(self.client.post(path + "/publish", headers=campaign_headers("other")).status_code, 404)
+        self.assertEqual(self.client.get(path, headers=campaign_headers()).json()["status"], "draft")
 
     def test_a_draft_past_its_deadline_cannot_be_published(self):
         draft = self.create_draft()

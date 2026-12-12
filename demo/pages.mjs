@@ -95,8 +95,8 @@ export function renderPage(screen, state, problem = {}) {
     `<a href="/${id}"${id === screen ? ' aria-current="page"' : ''}>${name}</a>`).join('');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${screens[screen]} · Fieldwork Festival</title><link rel="stylesheet" href="/style.css"></head>
+<title>${screens[screen]} · ${escape(state.workspaceName)}</title><link rel="stylesheet" href="/style.css"></head>
 <body><header><strong class="brand">Hackarton</strong><span>Organizer workspace</span></header>
-<main><p class="workspace">Fieldwork Festival · Local demo</p><h1>${screens[screen]}</h1>
+<main><p class="workspace">${escape(state.workspaceName)} · Local demo</p><h1>${screens[screen]}</h1>
 <nav aria-label="Workspace">${nav}</nav>${screen === 'campaign' ? feedback(problem) : ''}<div class="panels ${screen}">${renderScreen[screen](state, problem)}</div></main></body></html>`;
 }

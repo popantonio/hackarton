@@ -11,7 +11,8 @@ repository root, run the following command.
 node demo/server.mjs
 ```
 
-Open [the Fieldwork Festival workspace](http://127.0.0.1:4173). If that port is
+Open [the Fieldwork Festival workspace](http://127.0.0.1:4173) and sign in
+with username `demo` and the temporary password printed in the terminal. If that port is
 busy, pass another one, for example `node demo/server.mjs 4174`, and open the
 address printed in the terminal.
 
@@ -34,14 +35,35 @@ address printed in the terminal.
 5. Select **Publish campaign**, then **Open public campaign** to view the fan
    page. Its link keeps showing the approved offer when a later run is approved.
 
-The demo starts with the eight-person Open Air Sessions example. Its tabs share
-one in-memory workspace. Restarting the process resets the fixture campaigns.
+Each workspace starts with the eight-person Open Air Sessions example. Organizers
+assigned to the same workspace share its uploads, scenario results and campaign
+controls. Restarting the organizer resets its in-memory state. Published fixture
+pages open without signing in.
 
-To hand off to a running reservations service, set `HACKARTON_CAMPAIGN_API`
-to its origin (for example `http://127.0.0.1:8000`) before starting the demo.
-Set `HACKARTON_PUBLIC_URL` to the fan frontend origin (default
-`http://localhost:4200`). Approval and publication then use the organizer
-campaign API, and the public link opens the fan frontend.
+### Configure organizer access
+
+For unattended startup or multiple organizers, set `HACKARTON_ORGANIZERS` on
+the organizer server to a JSON object mapping each sign-in to its password and
+workspace ID. This PowerShell 7.1+ example creates a local account using a
+password you supply.
+
+```powershell
+$env:HACKARTON_ORGANIZERS = @{ alice = @{ workspace = 'summer'; password = (Read-Host 'Organizer password' -MaskInput) } } | ConvertTo-Json -Compress
+```
+
+To connect the reservations service, set `HACKARTON_CAMPAIGN_KEYS` to the same
+JSON object on both servers. Each workspace ID maps to its own random service
+key. Generate one per workspace with `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+For example, the configuration for Alice's workspace has the shape
+`{"summer":"<generated key>"}`. Keep these keys on the servers. The existing
+demo database uses workspace ID `demo` by default.
+
+Set `HACKARTON_CAMPAIGN_API` on the organizer to the API origin (locally
+`http://127.0.0.1:8000`) and `HACKARTON_PUBLIC_URL` to the fan frontend origin
+(default `http://localhost:4200`). Restart the services after configuring accounts
+or rotating keys. For a hosted organizer, terminate HTTPS at the reverse proxy,
+set `HACKARTON_ORGANIZER_ORIGIN` to its exact HTTPS origin, and use HTTPS for
+campaign API traffic that leaves loopback.
 
 Run the HTTP workflow tests from the repository root.
 

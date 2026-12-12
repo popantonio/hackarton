@@ -48,9 +48,13 @@ class ChoiceModelV2:
     def announced(self, scenario: Scenario) -> frozenset[str]:
         """Artists named by the headliner field or the announcement, matched against profiles."""
         if scenario not in self._announced_cache:
+            from simulation.announcement import parse  # imports this module
+
             text = "\n".join(filter(None, (scenario.headliner, scenario.announcement_text)))
             named = set(artists(text, self._profiles))
-            if scenario.headliner and not named:
+            if scenario.announcement_text:
+                named.update(parse(scenario.announcement_text, self._profiles)["unlisted_artists"])
+            if scenario.headliner:
                 named.add(scenario.headliner)
             self._announced_cache[scenario] = frozenset(named)
         return self._announced_cache[scenario]

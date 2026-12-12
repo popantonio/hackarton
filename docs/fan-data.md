@@ -161,14 +161,24 @@ pair, whose `traits` the persona carries.
 | --- | --- |
 | `language` | `ro`, `en`, `mixed` or `unknown` |
 | `engagement_level` | `casual` for 1 message, `repeat` for 2 to 4, `superfan` for 5 or more |
-| `mentioned_artists` | Festival-profile artists the author named |
+| `mentioned_artists` | Artists the author named: festival-profile artists, plus names at least two authors in the upload write (see below) |
 | `core_interests` | Interests from [Fan signals](#fan-signals) |
 | `price_sensitivity` | `high` after any price complaint, `low` after a willing remark and no complaint, `medium` when price came up without either, otherwise `unknown` |
 | `evidence_summary` | A templated line such as `Repeat fan · writes in Romanian · mentions Future · high price sensitivity` |
 
 No fan text, author hash, age, location or income enters the panel. Pass
 `profiles=[profile]` to `build_panel` to match one festival's artists; the
-default uses every bundled profile. Each persona carries a synthetic
+default uses every bundled profile.
+
+Artists the profile does not list still count when fans name them. Before
+summarizing authors, `signals.fan_names` collects capitalized names, up to four
+words, that at least two different authors write, such as `Travis Scott` or
+`Lil Uzi Vert`. It skips common words, tier words such as `VIP`, and the words of
+every festival name and location. A one-word name must appear at least once
+mid-sentence, so sentence openers such as `Sunetul` do not count, and a verb that
+opens a sentence (`Bring Travis Scott`) is dropped. These names join the
+profile's artists for matching `mentioned_artists` and the lineup segment.
+Each persona carries a synthetic
 `persona_id`, its `segment_id`, a sampled `attributes` object, `traits` and an
 `author_ref` such as `a0007`. The reference numbers real authors within this
 panel only, so verdict ranges can resample authors. It is not derived from the

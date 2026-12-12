@@ -3,13 +3,14 @@
 import hashlib
 import json
 import random
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .importer import SOURCES, Message, import_csv, require_fresh
-from .signals import FOCUS_RULES, artists, interests, language, price_sentiment, topic
+from .signals import FOCUS_RULES, artists, fan_names, fold, interests, language, price_sentiment, topic
 
 PANEL_SIZE = 2_000
 PANEL_VERSION = 2
@@ -117,11 +118,23 @@ def _author(messages: list[Message], profiles: list[dict]) -> dict:
             "messages": messages, "traits": traits}
 
 
+def _with_fan_names(groups: list[list[Message]], profiles: list[dict]) -> list[dict]:
+    """The profiles plus artists fans name that the profiles lack, so those count as favorites too."""
+    from .profiles import load_profiles
+    exclude = [word for p in load_profiles() for word in re.findall(r"\w+", f"{p['name']} {p['location']}")]
+    known = {fold(name) for name in artists("\n".join(m.text for g in groups for m in g), profiles)}
+    extra = [name for name in fan_names(([m.text for m in g] for g in groups), exclude) if fold(name) not in known]
+    if not extra:
+        return profiles
+    return [*profiles, {"name": "Named by fans", "artists": [{"name": name} for name in extra]}]
+
+
 def _authors(messages: list[Message], profiles: list[dict]) -> list[dict]:
     """Group messages by author hash. Messages without one each count as their own author."""
     groups: dict[object, list[Message]] = {}
     for index, message in enumerate(messages):
         groups.setdefault(message.author_hash or index, []).append(message)
+    profiles = _with_fan_names(list(groups.values()), profiles)
     authors = [_author(group, profiles) for group in groups.values()]
     # Number authors in a content order, so refs do not depend on input order or hashes.
     authors.sort(key=lambda a: json.dumps([a["segment"], asdict(a["attributes"]), a["traits"],

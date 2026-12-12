@@ -114,7 +114,7 @@ persona's budget, and each has a test for its direction.
 | Starting budget | The festival's full-run price at its cheapest published per-day rate (Beach Please €182), or €60 without a profile, with log standard deviation 0.45 |
 | Price sensitivity | `high` ×0.7, `low` ×1.3, `medium` and `unknown` ×1 |
 | Engagement | `repeat` ×1.1, `superfan` ×1.25 |
-| Favorite announced | ×1.35 and +0.5 log-odds when the headliner or announcement names an artist the fan mentioned |
+| Favorite announced | ×1.35 and +0.5 log-odds when the headliner or announcement names an artist the fan mentioned, including artists outside the festival lineup |
 | Favorites missing | ×0.9 when the fan mentioned artists but none are announced |
 | Lineup interest | ×1.1 when the fan cares about lineups and artists are announced |
 | Value segment, stream | ×0.85 and ×0.5, as in `choice-v1` |

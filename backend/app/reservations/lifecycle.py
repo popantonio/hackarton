@@ -34,9 +34,12 @@ class LifecycleError(ValueError):
 
 @dataclass(frozen=True)
 class Scenario:
-    """The approved scenario, copied into the draft so later edits cannot change it."""
+    """The approved scenario, copied into the draft so later edits cannot change it.
 
-    id: str
+    run_id names the completed simulation run the organizer approved.
+    """
+
+    run_id: str
     headliner: str | None
     concept: str | None
     price_eur: Decimal
@@ -68,8 +71,8 @@ def _utc(moment: datetime) -> datetime:
 
 
 def validate_scenario(scenario: Scenario) -> None:
-    if not scenario.id.strip():
-        raise LifecycleError("The approved scenario needs an id.")
+    if not scenario.run_id.strip():
+        raise LifecycleError("The draft needs the run_id of the approved simulation run.")
     if not (scenario.headliner or "").strip() and not (scenario.concept or "").strip():
         raise LifecycleError("The approved scenario needs a headliner, an event concept, or both.")
     if scenario.price_eur <= 0:

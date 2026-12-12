@@ -35,7 +35,8 @@ class PublicCampaignTests(unittest.TestCase):
 
     def create_draft(self, target=2):
         body = {
-            "scenario": {"id": "open-air-35", "headliner": "The Night Ferries", "concept": "Open Air", "price_eur": 35},
+            "run_id": "fixture-v1",
+            "scenario": {"headliner": "The Night Ferries", "concept": "Open Air", "price_eur": 35},
             "target": target,
             "deadline": DEADLINE.isoformat(),
         }

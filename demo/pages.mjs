@@ -1,6 +1,7 @@
 import { concepts, offerName } from './fixtures.mjs';
 import { action, card, escape, next } from './html.mjs';
 import { reportScreen } from './report.mjs';
+import { audienceMix } from './dashboard.mjs';
 
 const screens = { upload: 'Upload', scenario: 'Scenario', report: 'Simulated report', campaign: 'Campaign' };
 
@@ -31,12 +32,12 @@ function uploadScreen({ upload, samples }, problem) {
       <small>Choose one or two UTF-8 CSV files, up to 1 MiB each. Accepted rows from each file contribute to the panel. Include source_type and text. Timestamp is optional.</small>
       <button>Upload CSV</button></form>${feedback(problem)}${problem.report ? importSummary(problem.report) : ''}
       <details><summary>Use a sample upload</summary>${choices(options)}</details>`) +
-    card('Active upload', `<h3>${escape(upload.name)}</h3>${importSummary(upload.report)}${next('scenario', 'Open scenario')}`);
+    card('Active upload', `<h3>${escape(upload.name)}</h3>${importSummary(upload.report)}${audienceMix(upload.panel)}${next('scenario', 'Open scenario')}`);
 }
 
 function runStatus(scenario) {
   const { status, report } = scenario;
-  if (status === 'pending') return next('scenario', 'Check run status');
+  if (status === 'pending') return '<div class="run-pulse" aria-hidden="true"></div>' + next('scenario', 'Check run status');
   const counts = report ? `<p>${report.accounting.accepted} of ${report.overall.persona_count} simulated responses</p>` : '';
   if (status === 'failed') return counts + '<p>The run could not finish. Submit the scenario again to retry.</p>';
   return counts + next('report', 'Review simulated report');
@@ -91,12 +92,14 @@ export function renderPublicCampaign(offer) {
 const renderScreen = { upload: uploadScreen, scenario: scenarioScreen, report: reportScreen, campaign: campaignScreen };
 
 export function renderPage(screen, state, problem = {}) {
-  const nav = Object.entries(screens).map(([id, name]) =>
-    `<a href="/${id}"${id === screen ? ' aria-current="page"' : ''}>${name}</a>`).join('');
+  const nav = Object.entries(screens).map(([id, name], index) =>
+    `<a href="/${id}"${id === screen ? ' aria-current="page"' : ''}><b aria-hidden="true">0${index + 1}</b>${name}</a>`).join('');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${screens[screen]} · ${escape(state.workspaceName)}</title><link rel="stylesheet" href="/style.css"></head>
-<body><header><strong class="brand">Hackarton</strong><span>Organizer workspace</span></header>
-<main><p class="workspace">${escape(state.workspaceName)} · Local demo</p><h1>${screens[screen]}</h1>
-<nav aria-label="Workspace">${nav}</nav>${screen === 'campaign' ? feedback(problem) : ''}<div class="panels ${screen}">${renderScreen[screen](state, problem)}</div></main></body></html>`;
+<body><header class="mast"><div class="mast-inner"><div class="brand"><i class="brand-mark" aria-hidden="true">≋</i>Hackarton</div>
+<span class="mast-label">Organizer workspace</span><span class="local"><i></i>Local demo</span></div></header>
+<main><nav aria-label="Workspace">${nav}</nav><div class="page-title"><div><p class="workspace">${escape(state.workspaceName)} / Workspace</p><h1>${screens[screen]}</h1></div>
+${screen === 'report' ? '<a class="quiet-action" href="/scenario">New scenario <span aria-hidden="true">↗</span></a>' : ''}</div>
+${screen === 'campaign' ? feedback(problem) : ''}<div class="panels ${screen}">${renderScreen[screen](state, problem)}</div></main><script defer src="/prediction.js"></script></body></html>`;
 }

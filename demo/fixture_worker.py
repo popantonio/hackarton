@@ -14,6 +14,7 @@ from simulation import Scenario, SimulationRun
 from simulation import announcement
 from simulation.demo import FixtureProvider
 from simulation.providers import ChoiceModelV2
+from simulation.verdict import assess
 
 
 def diagnostics(errors, filename):
@@ -74,8 +75,14 @@ def simulate(request, replay=False):
     run_id = request["id"]
     panel = request.get("panel", fixture["panel"])
     profile = festival(request.get("profile"))
-    return SimulationRun(panel, Scenario(**request["offer"]),
-                         provider(panel, fixture, run_id, replay, profile), run_id=run_id).execute()
+    scenario = Scenario(**request["offer"])
+    model = provider(panel, fixture, run_id, replay, profile)
+    run = SimulationRun(panel, scenario, model, run_id=run_id)
+    result = run.execute()
+    # Fixed answers ignore the offer, so only model runs get a verdict.
+    if result["status"] == "completed" and model.name != "fixture":
+        result["verdict"] = assess(panel, run.report(details=True)["responses"], scenario.price_eur)
+    return result
 
 
 def sample(filename):

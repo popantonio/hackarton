@@ -122,7 +122,13 @@ def _authors(messages: list[Message], profiles: list[dict]) -> list[dict]:
     groups: dict[object, list[Message]] = {}
     for index, message in enumerate(messages):
         groups.setdefault(message.author_hash or index, []).append(message)
-    return [_author(group, profiles) for group in groups.values()]
+    authors = [_author(group, profiles) for group in groups.values()]
+    # Number authors in a content order, so refs do not depend on input order or hashes.
+    authors.sort(key=lambda a: json.dumps([a["segment"], asdict(a["attributes"]), a["traits"],
+                                           len(a["messages"])], sort_keys=True))
+    for number, author in enumerate(authors, 1):
+        author["ref"] = f"a{number:04d}"
+    return authors
 
 
 def _segments(authors: list[dict]) -> list[dict]:
@@ -156,9 +162,9 @@ def _sample(segments: list[dict], authors: list[dict], seed: int) -> list[dict]:
     picker = random.Random(f"authors:{seed}")
     backing = defaultdict(list)
     for author in authors:
-        backing[(author["segment"], author["attributes"])].append(author["traits"])
+        backing[(author["segment"], author["attributes"])].append((author["traits"], author["ref"]))
     for candidates in backing.values():
-        candidates.sort(key=lambda traits: json.dumps(traits, sort_keys=True))
+        candidates.sort(key=lambda item: (json.dumps(item[0], sort_keys=True), item[1]))
     # Give equivalent panels a stable namespace, independent of upload IDs.
     # author_count is left out so panels without author hashes keep their version 1 IDs.
     stable = [{k: v for k, v in segment.items() if k != "author_count"} for segment in segments]
@@ -174,11 +180,12 @@ def _sample(segments: list[dict], authors: list[dict], seed: int) -> list[dict]:
         )
         for attributes in draws:
             key = (segment["segment_id"], Attributes(**attributes))
-            traits = picker.choice(backing[key])
+            traits, ref = picker.choice(backing[key])
             personas.append({
                 "persona_id": f"syn_{namespace}_{len(personas) + 1:04d}",
                 "segment_id": segment["segment_id"],
                 "attributes": attributes.copy(),
+                "author_ref": ref,
                 "traits": {**traits, "mentioned_artists": list(traits["mentioned_artists"]),
                            "core_interests": list(traits["core_interests"])},
             })

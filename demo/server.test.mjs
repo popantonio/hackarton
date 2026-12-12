@@ -211,6 +211,10 @@ test('the simulated report ranks objections and shows the right denominators for
   const rerun = await readPage(app, '/report');
   assert.match(rerun, /2000 of 2000 simulated responses/);
   assert.match(rerun, /Answers come from choice-v2/);
+  assert.match(rerun, /<div class="kicker"><i><\/i> Decision<\/div>\s*<h2>(GO|REVISE|NO-GO)<\/h2>/);
+  assert.match(rerun, /from 12 real authors/);
+  assert.match(rerun, /Only 12 real authors back this panel/);
+  assert.doesNotMatch(report, /Decision<\/div>/);
   assert.match(segment(rerun, 'lineup'), /Willing to pay €48 or more<\/dt><dd>[\d.]+% \(\d+ of \d+\)/);
 });
 

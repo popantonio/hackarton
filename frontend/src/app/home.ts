@@ -5,7 +5,7 @@ import { Component } from '@angular/core';
   selector: 'app-home',
   template: `
     <section class="card">
-      <h1>Hackarton</h1>
+      <h1>AI, Please!</h1>
       <p>Open the campaign link an organizer shared with you to reserve your spot for free.</p>
     </section>
   `,

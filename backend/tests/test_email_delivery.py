@@ -108,7 +108,7 @@ class VerifyRateLimitTests(ApiTestCase):
 class SmtpMailerTests(unittest.TestCase):
     def config(self, port):
         return SmtpConfig(host="127.0.0.1", port=port, username=None, password=None,
-                          sender="Hackarton <no-reply@hackarton.test>", security="none")
+                          sender='"AI, Please!" <no-reply@ai-please.test>', security="none")
 
     def test_sends_the_verification_email(self):
         with FakeSmtpServer() as server:
@@ -118,7 +118,7 @@ class SmtpMailerTests(unittest.TestCase):
         [(recipients, message)] = server.messages
         self.assertEqual(recipients, ["ana+fest@example.com"])
         self.assertEqual(message["To"], "ana+fest@example.com")
-        self.assertEqual(message["From"], "Hackarton <no-reply@hackarton.test>")
+        self.assertEqual(message["From"], '"AI, Please!" <no-reply@ai-please.test>')
         self.assertEqual(message["Subject"], "Confirm your free reservation")
         self.assertIn("http://fans.test/verify?token=abc", message.get_payload(decode=True).decode())
 

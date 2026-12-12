@@ -1,1 +1,1 @@
-"""Import organizer CSVs and build synthetic audiences for Hackarton."""
+"""Import organizer CSVs and build synthetic audiences for AI, Please!"""

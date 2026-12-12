@@ -5,9 +5,9 @@ import { DevInbox } from './dev/dev-inbox';
 import { Home } from './home';
 
 export const routes: Routes = [
-  { path: '', component: Home, title: 'Hackarton' },
-  { path: 'c/:slug', component: CampaignPage, title: 'Reserve your spot · Hackarton' },
-  { path: 'verify', component: VerifyPage, title: 'Confirm your reservation · Hackarton' },
-  { path: 'dev/inbox', component: DevInbox, title: 'Dev inbox · Hackarton' },
+  { path: '', component: Home, title: 'AI, Please!' },
+  { path: 'c/:slug', component: CampaignPage, title: 'Reserve your spot · AI, Please!' },
+  { path: 'verify', component: VerifyPage, title: 'Confirm your reservation · AI, Please!' },
+  { path: 'dev/inbox', component: DevInbox, title: 'Dev inbox · AI, Please!' },
   { path: '**', redirectTo: '' },
 ];

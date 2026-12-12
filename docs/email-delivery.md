@@ -14,7 +14,7 @@ Set these variables before starting the backend:
 | `HACKARTON_SMTP_SECURITY` | `starttls` | `starttls` (default), `ssl`, or `none` for local test servers only |
 | `HACKARTON_SMTP_USERNAME` | | From your provider |
 | `HACKARTON_SMTP_PASSWORD` | | From your provider. Keep it out of git. |
-| `HACKARTON_EMAIL_FROM` | `Hackarton <reservations@your-domain.com>` | Must be a sender your provider allows |
+| `HACKARTON_EMAIL_FROM` | `"AI, Please!" <reservations@your-domain.com>` | Must be a sender your provider allows |
 | `HACKARTON_PUBLIC_URL` | `https://staging.your-domain.com` | Base of the links in emails |
 | `HACKARTON_VERIFICATION_TTL_HOURS` | `48` | How long a link works. It never works after the campaign deadline. |
 

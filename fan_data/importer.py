@@ -50,13 +50,14 @@ class UploadError(ValueError):
         self.report = report
 
 
-def _clean(text: str) -> str:
+def clean_text(text: str, *, id_patterns: tuple[re.Pattern[str], ...] = ()) -> str:
+    """Normalize fan text, then remove contact details and source-specific identifiers."""
     normalized = unicodedata.normalize("NFKC", text)
     visible = "".join(
         char for char in normalized
         if char.isprintable() or char.isspace()
     )
-    for pattern in (_LINK, _EMAIL, _HANDLE, _PHONE):
+    for pattern in (_LINK, _EMAIL, _HANDLE, *id_patterns, _PHONE):
         visible = pattern.sub(" ", visible)
     # Keep emoji reactions, but ignore punctuation left by contact removal.
     if any(c.isalnum() or unicodedata.category(c) == "So" for c in visible):
@@ -64,7 +65,7 @@ def _clean(text: str) -> str:
     return ""
 
 
-def _timestamp(value: str) -> str | None:
+def parse_timestamp(value: str) -> str | None:
     try:
         return datetime.fromisoformat(value.strip()).isoformat()
     except ValueError:
@@ -85,13 +86,13 @@ def _parse_message(fields: dict[str, str]) -> Message | str:
     source = fields.get("source_type", "").strip()
     if source not in SOURCES:
         return "Use comment or livestream_chat for source_type."
-    text = _clean(fields.get("text", ""))
+    text = clean_text(fields.get("text", ""))
     if not text:
         return "Add message text beyond whitespace or contact details."
     author_hash = fields.get("author_hash") or None
     if author_hash is not None and not re.fullmatch(r"[0-9a-f]{64}", author_hash):
         return "Use exactly 64 lowercase hexadecimal characters for author_hash."
-    return Message(source, text, _timestamp(fields.get("timestamp", "")), author_hash)
+    return Message(source, text, parse_timestamp(fields.get("timestamp", "")), author_hash)
 
 
 def _parse_row(headers: list[str], row: list[str]) -> Message | str:

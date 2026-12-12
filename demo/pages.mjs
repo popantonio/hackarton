@@ -99,8 +99,8 @@ function utcTime(deadline) {
 export function renderPublicCampaign(offer) {
   const name = escape(offerName(offer));
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${name} · Hackarton</title><link rel="stylesheet" href="/style.css"></head>
-    <body><header><strong class="brand">Hackarton</strong></header><main><h1>${name}</h1>
+    <title>${name} · AI, Please!</title><link rel="stylesheet" href="/style.css"></head>
+    <body><header><strong class="brand">AI, Please!</strong></header><main><h1>${name}</h1>
     ${card('Published campaign', `<dl><dt>Ticket price</dt><dd>€${offer.price_eur}</dd>
       <dt>Reservation target</dt><dd>${offer.target}</dd><dt>Deadline (UTC)</dt><dd>${utcTime(offer.deadline)}</dd></dl>`)}
     </main></body></html>`;
@@ -113,8 +113,8 @@ export function renderPage(screen, state, problem = {}) {
     `<a href="/${id}"${id === screen ? ' aria-current="page"' : ''}><b aria-hidden="true">0${index + 1}</b>${name}</a>`).join('');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${screens[screen]} · ${escape(state.workspaceName)}</title><link rel="stylesheet" href="/style.css"></head>
-<body><header class="mast"><div class="mast-inner"><div class="brand"><i class="brand-mark" aria-hidden="true">≋</i>Hackarton</div>
+<title>${screens[screen]} · ${escape(state.workspaceName)} · AI, Please!</title><link rel="stylesheet" href="/style.css"></head>
+<body><header class="mast"><div class="mast-inner"><div class="brand"><i class="brand-mark" aria-hidden="true">≋</i>AI, Please!</div>
 <span class="mast-label">Organizer workspace</span><span class="local"><i></i>Local demo</span></div></header>
 <main><nav aria-label="Workspace">${nav}</nav><div class="page-title"><div><p class="workspace">${escape(state.workspaceName)} / Workspace</p><h1>${screens[screen]}</h1></div>
 ${screen === 'report' ? '<a class="quiet-action" href="/scenario">New scenario <span aria-hidden="true">↗</span></a>' : ''}</div>

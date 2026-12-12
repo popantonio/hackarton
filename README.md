@@ -163,16 +163,23 @@ To send real emails for the pilot, see [Real email delivery](docs/email-delivery
 
 ## Import the Beads backlog
 
-Install the [Beads CLI](https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md) (`bd`) and clone the private repo. The commands below were tested with Beads 1.0.2 and use the [checked-in backlog](.beads/issues.jsonl).
+Install the [Beads CLI](https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md) (`bd`) and clone the private repo. The commands below were tested with Beads 1.4.0 and use the [checked-in backlog](.beads/issues.jsonl).
 
 ```sh
 git clone https://github.com/popantonio/hackarton.git
 cd hackarton
-bd import .beads/issues.jsonl
+bd bootstrap
 bd ready --type task
 ```
 
-If you already have a clone, run the last two commands from its root after pulling the latest backlog. Import updates matching issues in your local Beads database.
+`bd bootstrap` creates your local Beads database and imports the backlog. Run it once per clone.
+
+If you already have a Beads database in your clone, pull the latest backlog and run these commands from the repo root instead. Import updates matching issues in your local database.
+
+```sh
+bd import .beads/issues.jsonl
+bd ready --type task
+```
 
 Agree on ownership with the team before claiming a task, since claims update your local database. Use your starter's ID to read its acceptance criteria and claim it.
 

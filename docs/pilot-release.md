@@ -1,6 +1,31 @@
-# Pilot release verification
+# Present the local organizer and fan demo
 
-**12 December 2026 — release on hold.** The local rehearsal passed on [revision 88eac92](https://github.com/popantonio/hackarton/tree/88eac9201492608142b4b031c943a05f20faac7e). No pilot organizer has verified this revision in staging as part of this run, and no campaign was opened to real fans. The outstanding prerequisite for `hackarton-5fh.6` is receipt and use of a verification email in a real staging mailbox. [Email delivery handoff, PR #9](https://github.com/popantonio/hackarton/pull/9)
+The presentation runs on one laptop. The organizer uses fictional CSVs, the simulation uses fixture responses, and the fan confirms a free reservation through a local inbox. Both servers listen on loopback. Each start gets a fresh database and a temporary organizer login.
+
+## Start the demo
+
+The organizer epic branch predates the integrated fan application. From the checkout containing this guide, use PowerShell to create a separate checkout of the [tested application revision](https://github.com/popantonio/hackarton/tree/88eac9201492608142b4b031c943a05f20faac7e). Setup needs Node.js 22.12 or later and Python 3.11 or later.
+
+```powershell
+$launcher = (Resolve-Path .\present_demo.py).Path
+git worktree add --detach ..\hackarton-presentation 88eac9201492608142b4b031c943a05f20faac7e
+Set-Location ..\hackarton-presentation
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build -- --configuration development
+$env:PYTHONPATH = (Get-Location).Path
+.\.venv\Scripts\python.exe $launcher
+```
+
+Open the organizer URL and enter the username and password printed in the terminal. Leave that terminal open during the presentation. To rehearse again in the same shell, press Ctrl+C and repeat the last command.
+
+## Three-minute walkthrough
+
+1. **Build the audience.** On Upload, choose both CSVs from `fan_data/samples`. Show the 20 accepted messages, then open Scenario.
+2. **Test an offer.** Enter **After Hours Festival** at **€48** and run it. Select **Check run status** if the run is pending, then **Review simulated report**. Show one segment's main objection and how many of the 2,000 simulated responses came from that segment.
+3. **Switch to the fan's view.** Approve the offer as a private draft, select **Publish campaign**, then **Open public campaign**.
+4. **Verify one reservation.** Reserve with `presenter@example.test`. Open **Dev inbox**, select **Open confirmation link**, then **Confirm my reservation**. Return to the campaign and show the verified count move from zero to one.
 
 ## Evaluation at €56
 
@@ -24,11 +49,4 @@ Both groups ranked the in-person concert first. The survey used rounded spending
 
 All 137 tests passed (41 fan-data and simulation, 15 organizer HTTP, 65 backend, 16 frontend). The frontend development build and the separate Chromium workflow also passed. [Local workflow and commands](https://github.com/popantonio/hackarton/blob/88eac9201492608142b4b031c943a05f20faac7e/README.md#verify-the-organizer-and-fan-demo-end-to-end)
 
-## Staging and release
-
-| Pending check | Evidence to record |
-| --- | --- |
-| Pilot organizer workflow | Deployed revision, workspace, permitted test upload, simulation run, approved draft and published staging campaign. |
-| Data deletion and isolation | Deletion receipt for that test upload, removal of its source and derived panels, and results when a second organizer tries to read or modify the first workspace's data and campaign. |
-| Real email and deadlines | Mail receipt time, successful confirmation, counts before and after confirmation, and final counts and statuses for one staging campaign meeting its target and one missing it. Record the result of the expired or late link attempt. [Staging mailbox procedure](https://github.com/popantonio/hackarton/blob/88eac9201492608142b4b031c943a05f20faac7e/docs/email-delivery.md#verify-with-a-staging-mailbox) |
-| Open the approved campaign | After staging verification, record the pilot organizer's approved campaign, its public URL, opening time, target and deadline. |
+The 12 December 2026 rehearsal covers the local presentation. Beads task `hackarton-5fh.6` remains open because its original criteria require a staging organizer, real mailbox delivery and a public pilot launch. [Original email delivery handoff](https://github.com/popantonio/hackarton/pull/9)

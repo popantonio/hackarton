@@ -33,7 +33,11 @@ def import_audience(files):
         skipped += len(result.errors)
         errors.extend(diagnostics(result.errors, filename))
     report = {"accepted": len(messages), "skipped": skipped, "errors": errors[:20]}
-    return {"report": report, "panel": build_panel(messages, seed=42)}
+    try:
+        panel = build_panel(messages, seed=42)
+    except UploadError as error:
+        return {"report": dict(report, error=str(error))}
+    return {"report": report, "panel": panel}
 
 
 def panel_answers(panel, examples, run_id):

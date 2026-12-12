@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from .importer import SOURCES, Message, import_csv
+from .importer import SOURCES, Message, import_csv, require_fresh
 
 PANEL_SIZE = 2_000
 
@@ -132,6 +132,7 @@ def build_panel(messages: Iterable[Message], *, seed: int) -> dict:
         raise ValueError("Import at least one usable message before generation.")
     if type(seed) is not int:
         raise ValueError("Use an integer seed.")
+    require_fresh(sample)
     segments = _segments(sample)
     return {
         "seed": seed,

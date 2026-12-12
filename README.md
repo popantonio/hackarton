@@ -66,6 +66,25 @@ Run `python -m fan_data demo --summary` from the repository root with Python 3.1
 
 Run `python -m simulation demo` for the fixed organizer report or `python -m simulation run --concept "In-person concert" --price-eur 56` for the local model. The [simulation guide](docs/simulation.md) covers the report contract, retries and held-out survey results.
 
+## Run the backend
+
+The API is a FastAPI app in [`backend/`](backend). It needs Python 3.11 or newer. Set it up once from the repository root:
+
+```sh
+cd backend
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt   # macOS/Linux: .venv/bin/python
+```
+
+From `backend/`, start the API and open the interactive reference at <http://127.0.0.1:8000/docs>. Run the tests with the second command.
+
+```sh
+.venv/Scripts/python -m uvicorn app.main:app --reload
+.venv/Scripts/python -m unittest
+```
+
+The API stores data in `backend/data/hackarton.db`. Set `HACKARTON_DATABASE` to use another file. The [campaign contract](docs/campaign-contract.md) describes campaign states, rules and JSON.
+
 ## Import the Beads backlog
 
 Install the [Beads CLI](https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md) (`bd`) and clone the private repo. The commands below were tested with Beads 1.0.2 and use the [checked-in backlog](.beads/issues.jsonl).

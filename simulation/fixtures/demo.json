@@ -1,0 +1,33 @@
+{
+  "run_id": "fixture-v1",
+  "scenario": {"headliner": "Night Tram", "concept": "Open-air summer show", "price_eur": 60},
+  "panel": {
+    "persona_count": 8,
+    "segments": [
+      {"segment_id": "lineup", "persona_count": 4},
+      {"segment_id": "value", "persona_count": 3},
+      {"segment_id": "general", "persona_count": 1},
+      {"segment_id": "access", "persona_count": 0}
+    ],
+    "personas": [
+      {"persona_id": "syn_0000000000000000_0001", "segment_id": "lineup", "attributes": {"focus": "headliner", "expression": "question"}},
+      {"persona_id": "syn_0000000000000000_0002", "segment_id": "lineup", "attributes": {"focus": "artists", "expression": "statement"}},
+      {"persona_id": "syn_0000000000000000_0003", "segment_id": "lineup", "attributes": {"focus": "performance", "expression": "exclamation"}},
+      {"persona_id": "syn_0000000000000000_0004", "segment_id": "lineup", "attributes": {"focus": "headliner", "expression": "statement"}},
+      {"persona_id": "syn_0000000000000000_0005", "segment_id": "value", "attributes": {"focus": "ticket_price", "expression": "statement"}},
+      {"persona_id": "syn_0000000000000000_0006", "segment_id": "value", "attributes": {"focus": "discounts", "expression": "question"}},
+      {"persona_id": "syn_0000000000000000_0007", "segment_id": "value", "attributes": {"focus": "early_bird", "expression": "exclamation"}},
+      {"persona_id": "syn_0000000000000000_0008", "segment_id": "general", "attributes": {"focus": "event", "expression": "statement"}}
+    ]
+  },
+  "responses": [
+    {"run_id": "fixture-v1", "persona_id": "syn_0000000000000000_0001", "segment_id": "lineup", "support": true, "objection": "timing", "max_wtp_eur": 60},
+    {"run_id": "fixture-v1", "persona_id": "syn_0000000000000000_0002", "segment_id": "lineup", "support": false, "objection": "price", "max_wtp_eur": 40},
+    {"run_id": "fixture-v1", "persona_id": "syn_0000000000000000_0003", "segment_id": "lineup", "support": true, "objection": null, "max_wtp_eur": 80},
+    {"run_id": "fixture-v1", "persona_id": "syn_0000000000000000_0004", "segment_id": "lineup", "support": true, "objection": "timing", "max_wtp_eur": null},
+    {"run_id": "fixture-v1", "persona_id": "syn_0000000000000000_0005", "segment_id": "value", "support": false, "objection": "price", "max_wtp_eur": 0},
+    {"run_id": "fixture-v1", "persona_id": "syn_0000000000000000_0006", "segment_id": "value", "support": false, "objection": "access", "max_wtp_eur": null},
+    {"run_id": "fixture-v1", "persona_id": "syn_0000000000000000_0007", "segment_id": "value", "support": true, "objection": "price", "max_wtp_eur": 65},
+    {"run_id": "fixture-v1", "persona_id": "syn_0000000000000000_0008", "segment_id": "general", "support": false, "objection": null, "max_wtp_eur": null}
+  ]
+}

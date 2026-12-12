@@ -6,8 +6,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from .importer import UploadError, import_csv
-from .panel import build_panel
+from .importer import UploadError
+from .panel import demo_panel
 from .store import AudienceStore, NotFoundError
 
 
@@ -42,17 +42,9 @@ def _arguments() -> argparse.Namespace:
     return args
 
 
-def _demo(seed: int) -> dict:
-    samples = Path(__file__).parent / "samples"
-    messages = []
-    for filename in ("comments.csv", "livestream_chat.csv"):
-        messages.extend(import_csv((samples / filename).read_bytes()).messages)
-    return {"panel": build_panel(messages, seed=seed)}
-
-
 def _run(args: argparse.Namespace) -> dict:
     if args.action == "demo":
-        return _demo(args.seed)
+        return {"panel": demo_panel(args.seed)}
     with AudienceStore(
         args.database, workspace_id=args.workspace, organizer_id=args.organizer
     ) as store:

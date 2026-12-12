@@ -2,7 +2,8 @@
   "draft": {
     "id": "6f1c2b9e-0d3a-4c51-9a37-2f8e4b7d1a01",
     "status": "draft",
-    "scenario": { "id": "after-hours-48", "headliner": null, "concept": "After Hours", "price_eur": 48.0 },
+    "run_id": "after-hours-48",
+    "scenario": {"headliner": null, "concept": "After Hours", "price_eur": 48.0},
     "price_eur": 48.0,
     "target": 120,
     "deadline": "2027-01-15T18:00:00Z",
@@ -14,7 +15,8 @@
   "published": {
     "id": "6f1c2b9e-0d3a-4c51-9a37-2f8e4b7d1a02",
     "status": "published",
-    "scenario": { "id": "open-air-35", "headliner": "The Night Ferries", "concept": "Open Air Sessions", "price_eur": 35.0 },
+    "run_id": "open-air-35",
+    "scenario": {"headliner": "The Night Ferries", "concept": "Open Air Sessions", "price_eur": 35.0},
     "price_eur": 35.0,
     "target": 150,
     "deadline": "2027-01-20T18:00:00Z",
@@ -26,25 +28,27 @@
   "confirmed": {
     "id": "6f1c2b9e-0d3a-4c51-9a37-2f8e4b7d1a03",
     "status": "confirmed",
-    "scenario": { "id": "open-air-35", "headliner": "The Night Ferries", "concept": "Open Air Sessions", "price_eur": 35.0 },
+    "run_id": "open-air-35",
+    "scenario": {"headliner": "The Night Ferries", "concept": "Open Air Sessions", "price_eur": 35.0},
     "price_eur": 35.0,
     "target": 150,
     "deadline": "2026-12-01T18:00:00Z",
     "created_at": "2026-11-10T09:00:00Z",
     "published_at": "2026-11-10T12:00:00Z",
     "public_slug": "Rt7wE2nYc4Hs",
-    "outcome": { "verified_count": 163, "finalized_at": "2026-12-01T18:00:00Z" }
+    "outcome": {"verified_count": 163, "finalized_at": "2026-12-01T18:00:00Z"}
   },
   "unsuccessful": {
     "id": "6f1c2b9e-0d3a-4c51-9a37-2f8e4b7d1a04",
     "status": "unsuccessful",
-    "scenario": { "id": "after-hours-48", "headliner": null, "concept": "After Hours", "price_eur": 48.0 },
+    "run_id": "after-hours-48",
+    "scenario": {"headliner": null, "concept": "After Hours", "price_eur": 48.0},
     "price_eur": 48.0,
     "target": 120,
     "deadline": "2026-12-01T18:00:00Z",
     "created_at": "2026-11-10T09:30:00Z",
     "published_at": "2026-11-10T12:30:00Z",
     "public_slug": "Pq8sL5vNa1Dk",
-    "outcome": { "verified_count": 87, "finalized_at": "2026-12-01T18:00:05Z" }
+    "outcome": {"verified_count": 87, "finalized_at": "2026-12-01T18:00:05Z"}
   }
 }

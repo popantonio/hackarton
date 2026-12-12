@@ -17,7 +17,8 @@ FIXTURES = Path(__file__).resolve().parent.parent / "app" / "reservations" / "fi
 
 def draft_body(**overrides):
     body = {
-        "scenario": {"id": "after-hours-48", "concept": "After Hours", "price_eur": 48},
+        "run_id": "fixture-v1",
+        "scenario": {"concept": "After Hours", "price_eur": 48},
         "target": 120,
         "deadline": DEADLINE.isoformat(),
     }
@@ -40,8 +41,8 @@ class CampaignApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         campaign = response.json()
         self.assertEqual(campaign["status"], "draft")
-        self.assertEqual(campaign["scenario"],
-                         {"id": "after-hours-48", "headliner": None, "concept": "After Hours", "price_eur": 48.0})
+        self.assertEqual(campaign["run_id"], "fixture-v1")
+        self.assertEqual(campaign["scenario"], {"headliner": None, "concept": "After Hours", "price_eur": 48.0})
         self.assertEqual((campaign["price_eur"], campaign["target"]), (48.0, 120))
         self.assertEqual(campaign["deadline"], "2026-12-19T10:00:00Z")
         self.assertIsNone(campaign["public_slug"])
@@ -51,9 +52,10 @@ class CampaignApiTests(unittest.TestCase):
 
     def test_invalid_drafts_are_rejected_with_a_reason(self):
         cases = {
-            "no headliner or concept": draft_body(scenario={"id": "s", "price_eur": 48}),
-            "zero price": draft_body(scenario={"id": "s", "concept": "X", "price_eur": 0}),
-            "three decimals": draft_body(scenario={"id": "s", "concept": "X", "price_eur": 10.005}),
+            "no run_id": {k: v for k, v in draft_body().items() if k != "run_id"},
+            "no headliner or concept": draft_body(scenario={"price_eur": 48}),
+            "zero price": draft_body(scenario={"concept": "X", "price_eur": 0}),
+            "three decimals": draft_body(scenario={"concept": "X", "price_eur": 10.005}),
             "zero target": draft_body(target=0),
             "deadline without timezone": draft_body(deadline="2027-01-01T18:00:00"),
             "past deadline": draft_body(deadline=(START - timedelta(days=1)).isoformat()),

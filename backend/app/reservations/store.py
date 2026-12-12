@@ -58,7 +58,7 @@ class NotFoundError(LookupError):
 
 def _scenario_json(scenario: Scenario) -> str:
     return json.dumps({
-        "id": scenario.id,
+        "run_id": scenario.run_id,
         "headliner": scenario.headliner,
         "concept": scenario.concept,
         "price_eur": str(scenario.price_eur),
@@ -72,7 +72,7 @@ def _campaign(row: sqlite3.Row) -> Campaign:
         workspace_id=row["workspace_id"],
         status=Status(row["status"]),
         scenario=Scenario(
-            id=scenario["id"],
+            run_id=scenario["run_id"],
             headliner=scenario["headliner"],
             concept=scenario["concept"],
             price_eur=Decimal(scenario["price_eur"]),

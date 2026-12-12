@@ -28,7 +28,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         campaigns = CampaignStore(connection, workspace_id=settings.workspace_id)
         draft = campaigns.create_draft(
-            scenario=Scenario(id="open-air-35", headliner="The Night Ferries", concept="Open Air Sessions",
+            scenario=Scenario(run_id="demo-open-air-35", headliner="The Night Ferries", concept="Open Air Sessions",
                               price_eur=Decimal("35")),
             target=args.target,
             deadline=now + timedelta(days=args.days),

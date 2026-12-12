@@ -4,8 +4,8 @@ Hackarton helps festival organizers, labels, and artist teams test headliners, t
 
 ## Run the local organizer demo
 
-From the repository root, start the demo with Node.js 22 or newer. It uses only
-Node's standard library and runs without model or email credentials.
+Use Node.js 22+ and Python 3.11+ with their standard libraries. From the
+repository root, run the following command.
 
 ```sh
 node demo/server.mjs
@@ -15,10 +15,14 @@ Open [the Fieldwork Festival workspace](http://127.0.0.1:4173). If that port is
 busy, pass another one, for example `node demo/server.mjs 4174`, and open the
 address printed in the terminal.
 
-1. On **Upload**, select **Load livestream chat** to replace the active festival
-   comments sample. The active upload shows the fixture rows.
-2. On **Scenario**, select **Run After Hours** to simulate the €48 concept with
-   that upload. The latest run shows its source and completion status.
+1. On **Upload**, choose a UTF-8 comments or livestream chat CSV, then select
+   **Upload CSV**. Try either file in [fan_data/samples](fan_data/samples).
+   The import shows accepted and skipped counts and the line and reason for
+   skipped rows. A rejected file leaves the previous upload active.
+2. On **Scenario**, enter a headliner, event concept, or both, and a positive
+   EUR ticket price. Select **Run scenario**, then **Check run status** while
+   pending. Each run uses the shared eight-person fixture to score the offer.
+   The upload identifies the selected source. Fixture answers stay fixed.
 3. Select **Approve as private draft** to open **Campaign** with that run's
    details. Select **Preview verification email** to inspect the sample message.
    The preview stays local.
@@ -27,8 +31,7 @@ All three screens also work immediately with the seeded Open Air Sessions
 scenario and private draft. The local process shares one in-memory workspace
 across tabs. Stop it with Ctrl+C and restart to restore the seed.
 
-The sample uploads, simulated runs, campaign drafts and email previews live in
-[`demo/fixtures.mjs`](demo/fixtures.mjs). Run the HTTP workflow tests from the repository root.
+The demo needs no model or email credentials. Run the HTTP workflow tests from the repository root.
 
 ```sh
 node --test demo/server.test.mjs

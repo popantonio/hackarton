@@ -1,59 +1,53 @@
-// Local examples until the fan-data, simulation and reservations contracts land.
-export const uploads = [
-  {
-    id: 'comments',
-    name: 'Festival comments',
-    sourceType: 'comment',
-    messages: [
-      'An outdoor synth set would be perfect at dusk.',
-      'I would come early for a local opener.',
-      'Please share the last train times.',
-    ],
-  },
-  {
-    id: 'chat',
-    name: 'Livestream chat',
-    sourceType: 'livestream_chat',
-    messages: ['Bring this duo back for a late set!', 'Would love an all-ages show.'],
-  },
-];
+import { randomUUID } from 'node:crypto';
+import { seedDemo, simulate } from './pipeline.mjs';
 
 export const concepts = [
   { id: 'open-air', name: 'Open Air Sessions', priceEur: 35 },
   { id: 'after-hours', name: 'After Hours', priceEur: 48 },
 ];
 
-function simulate(concept, upload) {
-  return { id: `${concept.id}-${upload.id}`, concept, upload, status: 'Completed' };
+export function offerName({ headliner, concept }) {
+  return [headliner, concept].filter(Boolean).join(' · ');
 }
 
-function privateDraft(scenario, deadline) {
-  return { scenario, deadline, target: 120, status: 'Private draft' };
-}
+let seed;
 
-export function createWorkspace(now = new Date()) {
+export function createWorkspace(now = new Date(), execute = simulate) {
+  seed ??= seedDemo();
+  const samples = [
+    { id: 'comments', name: 'Festival comments', sourceType: 'comment', report: seed.comments },
+    { id: 'chat', name: 'Livestream chat', sourceType: 'livestream_chat', report: seed.chat },
+  ];
   const deadline = new Date(now);
   deadline.setUTCDate(deadline.getUTCDate() + 7);
-  let upload = uploads[0];
-  let scenario = simulate(concepts[0], upload);
-  let campaign = privateDraft(scenario, deadline);
+  let upload = samples[0];
+  let scenario = {
+    id: seed.report.run_id, offer: seed.report.scenario, upload,
+    status: seed.report.status, report: seed.report,
+  };
+  let campaign = { scenario, deadline, target: 120, status: 'Private draft' };
   let emailPreview = null;
 
+  function runScenario(offer) {
+    const run = { id: randomUUID(), offer, upload, status: 'pending' };
+    scenario = run;
+    execute(run.id, offer).then((report) => {
+      run.report = report;
+      run.status = report.status;
+    }).catch(() => { run.status = 'failed'; });
+  }
+
   return {
-    read: () => ({ upload, scenario, campaign, emailPreview }),
-    loadUpload(sample) {
-      upload = sample;
-    },
-    runScenario(concept) {
-      scenario = simulate(concept, upload);
-    },
+    runScenario,
+    read: () => ({ samples, upload, scenario, campaign, emailPreview }),
+    loadUpload(sample) { upload = sample; },
     approveDraft() {
-      campaign = privateDraft(scenario, deadline);
+      campaign = { ...campaign, scenario };
       emailPreview = null;
     },
     previewEmail() {
       emailPreview = {
-        subject: `Confirm your reservation for ${campaign.scenario.concept.name}`,
+        subject: `Confirm your reservation for ${offerName(campaign.scenario.offer)}`,
         body: 'Your reservation is free. In a published campaign, this email would contain your confirmation link.',
       };
     },

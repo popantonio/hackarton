@@ -25,7 +25,7 @@ class FixedClock:
 
 
 def scenario(**overrides) -> Scenario:
-    values = {"id": "after-hours-48", "headliner": None, "concept": "After Hours", "price_eur": Decimal("48")}
+    values = {"run_id": "fixture-v1", "headliner": None, "concept": "After Hours", "price_eur": Decimal("48")}
     return Scenario(**(values | overrides))
 
 

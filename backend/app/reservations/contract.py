@@ -24,11 +24,10 @@ def _utc(moment: datetime) -> datetime:
 
 
 class ScenarioSnapshot(BaseModel):
-    """The approved scenario as copied into a campaign draft."""
+    """The approved offer, in the same shape as the simulation report's scenario."""
 
     model_config = ConfigDict(extra="forbid")
 
-    id: str = Field(min_length=1, max_length=200)
     headliner: str | None = Field(default=None, max_length=200)
     concept: str | None = Field(default=None, max_length=500)
     price_eur: PriceEur
@@ -39,19 +38,21 @@ class ScenarioSnapshot(BaseModel):
             raise ValueError("Provide a headliner, an event concept, or both.")
         return self
 
-    def to_domain(self) -> Scenario:
-        return Scenario(id=self.id, headliner=self.headliner, concept=self.concept, price_eur=self.price_eur)
+    def to_domain(self, run_id: str) -> Scenario:
+        return Scenario(run_id=run_id, headliner=self.headliner, concept=self.concept, price_eur=self.price_eur)
 
     @classmethod
     def from_domain(cls, scenario: Scenario) -> ScenarioSnapshot:
-        return cls(id=scenario.id, headliner=scenario.headliner, concept=scenario.concept, price_eur=scenario.price_eur)
+        return cls(headliner=scenario.headliner, concept=scenario.concept, price_eur=scenario.price_eur)
 
 
 class DraftRequest(BaseModel):
-    """Organizer approval of a completed scenario."""
+    """Organizer approval of a completed simulation run: its run_id and scenario
+    come straight from the simulation report."""
 
     model_config = ConfigDict(extra="forbid")
 
+    run_id: str = Field(min_length=1, max_length=200)
     scenario: ScenarioSnapshot
     target: int = Field(ge=1, le=1_000_000, description="Verified reservations needed to confirm the event.")
     deadline: AwareDatetime = Field(description="Reservations must be verified before this moment.")
@@ -69,6 +70,7 @@ class CampaignView(BaseModel):
 
     id: str
     status: Status
+    run_id: str = Field(description="The approved simulation run.")
     scenario: ScenarioSnapshot
     price_eur: PriceEur
     target: int
@@ -86,6 +88,7 @@ class CampaignView(BaseModel):
         return cls(
             id=campaign.id,
             status=campaign.status,
+            run_id=campaign.scenario.run_id,
             scenario=ScenarioSnapshot.from_domain(campaign.scenario),
             price_eur=campaign.price_eur,
             target=campaign.target,

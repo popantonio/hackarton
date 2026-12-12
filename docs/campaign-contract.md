@@ -20,7 +20,7 @@ draft ──publish──▶ published ──deadline──▶ confirmed
 
 The rules:
 
-- **A draft takes a snapshot.** It copies the approved scenario, its EUR price, the reservation target and the deadline. Later changes to the scenario do not affect the draft. To change any of these values, create a new draft.
+- **A draft takes a snapshot.** It copies the approved simulation run's `run_id` and `scenario`, which includes the EUR price, plus the reservation target and the deadline. Later changes to the scenario do not affect the draft. To change any of these values, create a new draft.
 - **Only explicit publication makes a campaign public.** Publishing again changes nothing. A draft cannot be published once its deadline has passed.
 - **Reservations stop at the deadline.** Only a published campaign accepts reservations, and only while the current time is before the deadline. A reservation counts only if its email was verified before the deadline. A verification at or after the deadline does not count.
 - **The outcome is decided once.** At the deadline, the campaign becomes `confirmed` if the verified count is at least the target, and `unsuccessful` otherwise. The outcome and count are stored once and never change, even if the outcome is requested again or by several requests at the same moment.
@@ -34,8 +34,8 @@ Times are ISO 8601 in UTC. Prices are JSON numbers in EUR with at most two decim
 {
   "id": "6f1c2b9e-0d3a-4c51-9a37-2f8e4b7d1a03",
   "status": "confirmed",
+  "run_id": "open-air-35",
   "scenario": {
-    "id": "open-air-35",
     "headliner": "The Night Ferries",
     "concept": "Open Air Sessions",
     "price_eur": 35.0
@@ -52,7 +52,8 @@ Times are ISO 8601 in UTC. Prices are JSON numbers in EUR with at most two decim
 
 | Field | Notes |
 | --- | --- |
-| `scenario` | Snapshot of the approved scenario. It needs an `id` and a `headliner`, a `concept`, or both. |
+| `run_id` | The completed simulation run the organizer approved |
+| `scenario` | The run's offer, in the same shape as the simulation report's `scenario`: a `headliner`, a `concept`, or both, and `price_eur`. |
 | `price_eur` | The scenario's positive EUR price, repeated for convenience. |
 | `target` | The number of verified reservations needed to confirm the event, at least 1. |
 | `deadline` | Verifications must happen before this moment. |
@@ -61,11 +62,13 @@ Times are ISO 8601 in UTC. Prices are JSON numbers in EUR with at most two decim
 
 ## Organizer API
 
+To approve a run, pass the simulation report's `run_id` and `scenario` (see [the simulation guide](simulation.md)) together with a target and a deadline. Only completed runs are eligible for approval. The organizer flow checks that before creating the draft, because this API does not store simulation runs.
+
 The workspace always comes from the server, never from the request. Until the organizer epic adds sign-in, it comes from the `HACKARTON_WORKSPACE` setting, which defaults to `demo`. A campaign from another workspace returns 404, the same as a missing one.
 
 | Method and path | Body | Result |
 | --- | --- | --- |
-| `POST /api/campaigns` | `{ "scenario": {...}, "target": 120, "deadline": "2027-01-15T18:00:00Z" }` | `201` with the draft. `422` with a reason if a rule is broken. |
+| `POST /api/campaigns` | `{ "run_id": "...", "scenario": {...}, "target": 120, "deadline": "2027-01-15T18:00:00Z" }` | `201` with the draft. `422` with a reason if a rule is broken. |
 | `GET /api/campaigns` | | The workspace's campaigns, newest first |
 | `GET /api/campaigns/{id}` | | The campaign, or `404` |
 

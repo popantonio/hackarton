@@ -36,7 +36,7 @@ def create_draft(request: DraftRequest, store: Store, now: Now) -> CampaignView:
     """Approve a completed scenario as a private campaign draft."""
     try:
         draft = store.create_draft(
-            scenario=request.scenario.to_domain(), target=request.target, deadline=request.deadline, now=now
+            scenario=request.scenario.to_domain(request.run_id), target=request.target, deadline=request.deadline, now=now
         )
     except LifecycleError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error

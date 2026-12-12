@@ -53,17 +53,36 @@ function runStatus(scenario) {
   return counts + next('report', 'Review simulated report');
 }
 
+function money(value) {
+  return `€${Number(value).toFixed(2).replace(/\.00$/, '')}`;
+}
+
+function priceExplanation(u) {
+  if (u.price_basis === 'named') return `${money(u.price_eur)}, the lowest price in the text`;
+  if (u.price_basis === 'change') {
+    const sign = u.price_change_eur >= 0 ? '+' : '−';
+    return `${money(u.price_eur)} = current ${money(u.current_price_eur)} ${sign} ${money(Math.abs(u.price_change_eur))}`;
+  }
+  return `${money(u.price_eur)}, the current price (the text names none)`;
+}
+
 function understoodSummary(understood) {
   if (!understood) return '';
-  const artists = understood.artists.length ? understood.artists.map(escape).join(', ') : 'none recognized';
+  const unlisted = understood.unlisted_artists ?? [];
+  const names = [...understood.artists.map(escape), ...unlisted.map((name) => `${escape(name)} <small>(not in this lineup)</small>`)];
   const prices = understood.prices.length
-    ? understood.prices.map((p) => p.currency === 'EUR' ? `€${p.amount}` : `${p.amount} lei (€${p.price_eur})`).join(', ')
-    : 'none found';
-  const asking = understood.price_eur == null ? '' : `<dt>Asking price</dt><dd>€${understood.price_eur}, the lowest mentioned</dd>`;
+    ? understood.prices.map((p) => {
+      const amount = p.currency === '%' ? `${p.amount}%` : p.currency === 'EUR' ? `€${p.amount}` : `${p.amount} lei (€${p.price_eur})`;
+      return p.kind === 'set' ? amount : `${p.kind === 'increase' ? 'up' : 'down'} ${amount}`;
+    }).join(', ')
+    : 'none';
   return `<section class="understood" aria-label="What the announcement says"><h3>Understood from the announcement</h3>
-    <dl><dt>Type</dt><dd>${escape(understood.type.replace('_', ' '))}</dd><dt>Artists</dt><dd>${artists}</dd>
-    <dt>Prices</dt><dd>${escape(prices)}</dd>${asking}</dl>
-    <small>Fields you fill in below override what the announcement says.</small></section>`;
+    <dl><dt>Type</dt><dd>${escape(understood.type.replace('_', ' '))}</dd>
+    <dt>Headliner</dt><dd>${understood.headliner ? escape(understood.headliner) : 'none named'}</dd>
+    <dt>Artists</dt><dd>${names.length ? names.join(', ') : 'none recognized'}</dd>
+    <dt>Prices</dt><dd>${escape(prices)}</dd>
+    <dt>Ticket price used</dt><dd>${escape(priceExplanation(understood))}</dd></dl>
+    <small>Edit the text and check again until this matches what you mean.</small></section>`;
 }
 
 function scenarioScreen({ upload, scenario, profile }, problem) {
@@ -72,13 +91,9 @@ function scenarioScreen({ upload, scenario, profile }, problem) {
     `scenario/${item.id}?upload=${upload.id}`, `Run ${item.name}`));
   return card('Test a scenario', `<p>Active upload · ${escape(upload.name)}</p>
     <form class="entry" action="/scenario/run?upload=${upload.id}" method="post">
-    <label>Announcement draft<textarea name="announcement" rows="5" maxlength="2000" placeholder="Paste the post you plan to publish, in Romanian or English">${escape(values.announcement ?? '')}</textarea></label>
-    <small>Optional. Artists from ${escape(profile.name)} and prices in lei or EUR are picked up automatically.</small>
+    <label>Announcement draft<textarea name="announcement" rows="6" maxlength="2000" required placeholder="Write the post as you plan to publish it, in Romanian or English. For example: Travis Scott is coming to ${escape(profile.name)}! Prices go up by 15 euros.">${escape(values.announcement ?? '')}</textarea></label>
+    <small>Name artists and prices the way fans would read them: a price (1.203 lei, 182€), a change (up by 15 euros, 20% off) or nothing, which keeps the current price.</small>
     ${understoodSummary(problem.understood)}
-    <label>Headliner<input name="headliner" value="${escape(values.headliner ?? '')}"></label>
-    <label>Event concept<input name="concept" value="${escape(values.concept ?? '')}"></label>
-    <label>Ticket price (EUR)<input name="price_eur" inputmode="decimal" value="${escape(values.price ?? '')}"></label>
-    <small>Without an announcement, enter a headliner, a concept or both, and a price.</small>
     <div class="form-actions"><button name="intent" value="run">Run scenario</button>
     <button name="intent" value="check" class="secondary">Check announcement</button></div></form>${feedback(problem)}
     <details><summary>Use a sample scenario</summary>${choices(options)}</details>`) +
@@ -149,8 +164,7 @@ function comparisonTable(comparison) {
 function compareScreen({ upload, comparison, profile }, problem) {
   const drafts = problem.values?.drafts ?? [];
   const fields = ['A', 'B', 'C'].map((label, index) => `<fieldset class="draft"><legend>Draft ${label}${index === 2 ? ' (optional)' : ''}</legend>
-    <label>Announcement<textarea name="announcement_${index}" rows="4" maxlength="2000">${escape(drafts[index]?.announcement ?? '')}</textarea></label>
-    <label>Ticket price (EUR, optional if the text has one)<input name="price_${index}" inputmode="decimal" value="${escape(drafts[index]?.price ?? '')}"></label></fieldset>`).join('');
+    <label>Announcement<textarea name="announcement_${index}" rows="4" maxlength="2000">${escape(drafts[index]?.announcement ?? '')}</textarea></label></fieldset>`).join('');
   return card('Compare announcements', `<p>Active upload · ${escape(upload.name)} · ${escape(profile.name)}</p>
     <form class="entry compare-form" action="/compare/run?upload=${upload.id}" method="post"><div class="drafts">${fields}</div>
     <button>Compare drafts</button></form>${feedback(problem)}`) +

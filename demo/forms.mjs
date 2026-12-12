@@ -59,20 +59,9 @@ function formText(form, key) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function priceFrom(price, details) {
-  if (!price) return null;
-  const decimal = price.replace(',', '.');
-  const priceEur = Number(decimal);
-  if (!/^(?:\d+|\d*\.\d{1,2})$/.test(decimal) || priceEur <= 0 || priceEur > 1e12) {
-    throw new FormError('Enter a ticket price between €0.01 and €1,000,000,000,000 with at most two decimal places.', 422, details);
-  }
-  return priceEur;
-}
-
-async function announcedOffer(form, values, details, announce, profile) {
-  const { headliner, concept, announcement } = values;
+async function announcedOffer(form, announcement, details, announce, profile) {
   if (announcement.length > 2000) throw new FormError('Shorten the announcement to 2,000 characters.', 422, details);
-  const result = await announce({ text: announcement, headliner, concept, price_eur: priceFrom(values.price, details), profile });
+  const result = await announce({ text: announcement, profile });
   details.understood = result.understood;
   if (form.get('intent') === 'check') throw new AnnouncementCheck(details);
   if (result.error) throw new FormError(result.error, 422, details);
@@ -82,7 +71,7 @@ async function announcedOffer(form, values, details, announce, profile) {
 export async function submitComparison(req, workspace, expectedUpload, announce = parseAnnouncement) {
   const form = await readForm(req, 16384);
   const drafts = ['A', 'B', 'C'].map((label, index) => ({
-    label, announcement: formText(form, `announcement_${index}`), price: formText(form, `price_${index}`),
+    label, announcement: formText(form, `announcement_${index}`),
   }));
   const details = { values: { drafts } };
   const filled = drafts.filter((draft) => draft.announcement);
@@ -91,7 +80,7 @@ export async function submitComparison(req, workspace, expectedUpload, announce 
   const offers = [];
   for (const draft of filled) {
     if (draft.announcement.length > 2000) throw new FormError(`Draft ${draft.label}: shorten it to 2,000 characters.`, 422, details);
-    const result = await announce({ text: draft.announcement, price_eur: priceFrom(draft.price, details), profile });
+    const result = await announce({ text: draft.announcement, profile });
     if (result.error) throw new FormError(`Draft ${draft.label}: ${result.error}`, 422, details);
     offers.push({ label: draft.label, offer: result.offer, understood: result.understood });
   }
@@ -101,21 +90,10 @@ export async function submitComparison(req, workspace, expectedUpload, announce 
 
 export async function submitScenario(req, workspace, expectedUpload, announce = parseAnnouncement) {
   const form = await readForm(req, 16384);
-  const values = {
-    announcement: formText(form, 'announcement'), headliner: formText(form, 'headliner'),
-    concept: formText(form, 'concept'), price: formText(form, 'price_eur'),
-  };
+  const values = { announcement: formText(form, 'announcement') };
   const details = { values };
-  let offer;
-  if (values.announcement) {
-    offer = await announcedOffer(form, values, details, announce, workspace.read().profile.id);
-  } else {
-    if (form.get('intent') === 'check') throw new FormError('Paste an announcement draft to check it.', 422, details);
-    if (!values.headliner && !values.concept) throw new FormError('Enter an announcement, a headliner, an event concept, or a mix.', 422, details);
-    const priceEur = priceFrom(values.price, details);
-    if (priceEur == null) throw new FormError('Enter a ticket price in EUR.', 422, details);
-    offer = { headliner: values.headliner, concept: values.concept, price_eur: priceEur };
-  }
+  if (!values.announcement) throw new FormError('Write the announcement you plan to publish.', 422, details);
+  const offer = await announcedOffer(form, values.announcement, details, announce, workspace.read().profile.id);
   if (workspace.read().upload.id !== expectedUpload) throw new FormError('The active upload changed. Review it and submit again.', 409, details);
   workspace.runScenario(offer);
 }

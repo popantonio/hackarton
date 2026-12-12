@@ -47,11 +47,19 @@ Provide a nonblank headliner, concept or both. `Scenario` also takes an optional
 `announcement_text` of up to 2,000 characters. Build an offer from a draft with
 `simulation.announcement.offer(text, price_eur=None, headliner=None, concept=None)`.
 It matches artists and aliases from the [festival profiles](fan-data.md#festival-profiles)
-ignoring case and diacritics, reads prices in EUR or lei, converts lei with the
-profile rate, and uses the lowest price mentioned. The first named artist becomes
-the headliner, and the first line becomes the concept when no artist is named.
-Typed fields win. `parse(text)` returns the `artists`, `prices`, `price_eur` and
-`type` (`full_drop`, `lineup`, `pricing` or `concept`) for display. Campaign drafts
+ignoring case and diacritics, and also picks up performers outside the lineup
+from phrasing such as `Travis Scott is coming`, `X și Y vin la` or `Headliner: X`.
+The first performer mentioned becomes the headliner, and the first line becomes
+the concept when none is named. Prices are read in EUR or lei, with lei converted
+at the profile rate. A price stated outright wins (the lowest one). Otherwise the
+first change (`up by 15 euros`, `20% off`, `cu 10 euro mai ieftine`) is applied to
+the current price, the profile's full-festival price from `anchor_price`. With
+neither, the current price stands. Keyword arguments win over the text; the
+organizer passes only the text. `parse(text)` returns `artists`,
+`unlisted_artists`, `headliner`, `prices` (each `set`, `increase` or `decrease`),
+`current_price_eur`, `price_change_eur`, `price_basis` (`named`, `change` or
+`current`), `price_eur` and `type` (`full_drop`, `lineup`, `pricing` or
+`concept`) for display. Campaign drafts
 receive only the headliner, concept and price. The price is a positive EUR
 number with at most two decimal places. Each submission creates a fresh run ID.
 Only the static example uses a fixed ID. Keep the run in its private workspace

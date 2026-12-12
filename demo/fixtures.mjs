@@ -24,7 +24,7 @@ export function createWorkspace({ id, clock, execute = simulate, campaigns }) {
   // Each festival keeps its own active upload and latest run, so switching never mixes them.
   const byFestival = new Map(festivals.map((profile) => {
     const report = { ...seed.report, run_id: randomUUID() };
-    return [profile.id, { upload: samples[0],
+    return [profile.id, { upload: samples[0], comparison: null,
       scenario: { id: report.run_id, offer: report.scenario, upload: samples[0], status: report.status, report } }];
   }));
   let profile = festivals[0];
@@ -74,8 +74,22 @@ export function createWorkspace({ id, clock, execute = simulate, campaigns }) {
     }).catch(() => { run.status = 'failed'; });
   }
 
+  // Every draft runs on the same panel with the same model seed, so differences come from the drafts.
+  function runComparison(drafts) {
+    const state = current();
+    const comparison = { id: randomUUID(), upload: state.upload, profile, status: 'pending',
+      drafts: drafts.map((draft) => ({ ...draft, status: 'pending' })) };
+    state.comparison = comparison;
+    Promise.all(comparison.drafts.map((draft) => execute(randomUUID(), draft.offer, comparison.upload.panel, profile.id)
+      .then((report) => { draft.report = report; draft.status = report.status; })
+      .catch(() => { draft.status = 'failed'; })))
+      .then(() => {
+        comparison.status = comparison.drafts.every((draft) => draft.status === 'completed') ? 'completed' : 'failed';
+      });
+  }
+
   return {
-    runScenario, approveDraft, publish,
+    runScenario, runComparison, approveDraft, publish,
     read: () => ({ workspaceName: id === 'demo' ? 'Fieldwork Festival' : id, profile, festivals,
       samples, ...current(), campaign, emailPreview, publicLink: campaigns.publicLink }),
     loadUpload(sample) {

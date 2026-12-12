@@ -37,10 +37,15 @@ address printed in the terminal.
 3. Open **Review simulated report** to see each segment's favorable share,
    ranked objections, median willingness to pay, and share at or above the asking
    price. The report uses the responses from the selected run.
-4. Select **Approve as private draft**. The campaign snapshots the reviewed
+4. On **Compare**, paste two or three announcement drafts, with a price where
+   the text has none, and select **Compare drafts**. Every draft runs on the
+   active upload with the same model seed. The table shows each verdict,
+   score, favorable support, share willing to pay, median willingness to pay
+   and top objections, with differences against draft A.
+5. Select **Approve as private draft**. The campaign snapshots the reviewed
    run, EUR asking price, a target of 120 verified reservations, and a deadline
    seven days after approval. **Preview verification email** stays local.
-5. Select **Publish campaign**, then **Open public campaign** to view the fan
+6. Select **Publish campaign**, then **Open public campaign** to view the fan
    page. Its link keeps showing the approved offer when a later run is approved.
 
 Each workspace starts with the eight-person Open Air Sessions example. Organizers

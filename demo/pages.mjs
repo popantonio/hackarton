@@ -3,7 +3,7 @@ import { action, card, escape, next } from './html.mjs';
 import { reportScreen } from './report.mjs';
 import { audienceMix } from './dashboard.mjs';
 
-const screens = { upload: 'Upload', scenario: 'Scenario', report: 'Simulated report', campaign: 'Campaign' };
+const screens = { upload: 'Upload', scenario: 'Scenario', report: 'Simulated report', compare: 'Compare', campaign: 'Campaign' };
 
 function choice(title, detail, path, label) {
   return `<li class="choice"><div><strong>${escape(title)}</strong>
@@ -116,7 +116,48 @@ export function renderPublicCampaign(offer) {
     </main></body></html>`;
 }
 
-const renderScreen = { upload: uploadScreen, scenario: scenarioScreen, report: reportScreen, campaign: campaignScreen };
+const signed = (value) => (value > 0 ? '+' : '') + Math.round(value * 10) / 10;
+
+function metricCells(drafts, read, unit) {
+  const base = read(drafts[0]);
+  return drafts.map((draft, index) => {
+    const value = read(draft);
+    if (value == null) return '<td>Unavailable</td>';
+    const shown = unit === '€' ? `€${value}` : `${value}${unit}`;
+    const delta = index && base != null ? ` <small class="delta">(${signed(value - base)})</small>` : '';
+    return `<td>${shown}${delta}</td>`;
+  }).join('');
+}
+
+function comparisonTable(comparison) {
+  const drafts = comparison.drafts;
+  if (comparison.status === 'pending') return '<div class="run-pulse" aria-hidden="true"></div>' + next('compare', 'Check comparison status');
+  if (comparison.status === 'failed') return '<p>At least one draft could not finish. Submit the comparison again to retry.</p>';
+  const head = drafts.map((d) => `<th scope="col">Draft ${d.label}<small>${escape(offerName(d.offer))} · €${d.offer.price_eur}</small></th>`).join('');
+  const objections = drafts.map((d) => `<td>${d.report.overall.objections.slice(0, 2).map((o) => `${escape(o.category)} (${o.count})`).join(', ') || 'None'}</td>`).join('');
+  const verdicts = drafts.map((d) => `<td><strong>${escape(d.report.verdict?.verdict ?? '–')}</strong></td>`).join('');
+  return `<table class="compare-table"><thead><tr><th scope="col">Same panel, same seed</th>${head}</tr></thead><tbody>
+    <tr><th scope="row">Verdict</th>${verdicts}</tr>
+    <tr><th scope="row">Score</th>${metricCells(drafts, (d) => d.report.verdict?.score, '')}</tr>
+    <tr><th scope="row">Favorable support</th>${metricCells(drafts, (d) => d.report.overall.hype_pct, '%')}</tr>
+    <tr><th scope="row">Willing to pay the price</th>${metricCells(drafts, (d) => d.report.overall.at_or_above_pct, '%')}</tr>
+    <tr><th scope="row">Median willingness to pay</th>${metricCells(drafts, (d) => d.report.overall.median_wtp_eur, '€')}</tr>
+    <tr><th scope="row">Top objections</th>${objections}</tr></tbody></table>
+    <small>Differences are against draft A. Every draft ran on ${escape(comparison.upload.name)} with the same model seed, so the differences come from the drafts.</small>`;
+}
+
+function compareScreen({ upload, comparison, profile }, problem) {
+  const drafts = problem.values?.drafts ?? [];
+  const fields = ['A', 'B', 'C'].map((label, index) => `<fieldset class="draft"><legend>Draft ${label}${index === 2 ? ' (optional)' : ''}</legend>
+    <label>Announcement<textarea name="announcement_${index}" rows="4" maxlength="2000">${escape(drafts[index]?.announcement ?? '')}</textarea></label>
+    <label>Ticket price (EUR, optional if the text has one)<input name="price_${index}" inputmode="decimal" value="${escape(drafts[index]?.price ?? '')}"></label></fieldset>`).join('');
+  return card('Compare announcements', `<p>Active upload · ${escape(upload.name)} · ${escape(profile.name)}</p>
+    <form class="entry compare-form" action="/compare/run?upload=${upload.id}" method="post"><div class="drafts">${fields}</div>
+    <button>Compare drafts</button></form>${feedback(problem)}`) +
+    card('Side by side', comparison ? comparisonTable(comparison) : '<p>Paste two or three drafts to see them side by side.</p>');
+}
+
+const renderScreen = { upload: uploadScreen, scenario: scenarioScreen, report: reportScreen, compare: compareScreen, campaign: campaignScreen };
 
 export function renderPage(screen, state, problem = {}) {
   const nav = Object.entries(screens).map(([id, name], index) =>

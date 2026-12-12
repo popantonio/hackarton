@@ -465,3 +465,34 @@ test('choosing a festival shows it everywhere, keeps its own upload and run, and
   assert.match(page, /<h3>beach-chat.csv<\/h3>/);
   assert.doesNotMatch(await readPage(app, '/scenario'), /Techno sunrise/);
 });
+
+test('two or three announcement drafts run on the same panel and show side by side', async (t) => {
+  const app = await startDemo(t);
+  const page = await readPage(app, '/compare');
+  assert.match(page, /<h1>Compare<\/h1>/);
+  const action = formAction(page, '/compare/run');
+  const one = await app.submit(action, new URLSearchParams({ announcement_0: 'Future vine la mare! Abonament 182€' }));
+  assert.equal(one.status, 422);
+  assert.match(await one.text(), /Paste at least two announcement drafts/);
+  const missing = await app.submit(action, new URLSearchParams({ announcement_0: 'Future 182€', announcement_1: 'Concert pe plajă' }));
+  assert.equal(missing.status, 422);
+  assert.match(await missing.text(), /Draft B: Add a ticket price/);
+
+  const drafts = new URLSearchParams({
+    announcement_0: 'Future vine la mare! Abonament 182€',
+    announcement_1: 'Future vine la mare! Abonament 1.203 lei',
+    announcement_2: 'Concert pe plajă', price_2: '120',
+  });
+  assert.equal((await app.submit(action, drafts)).status, 303);
+  let result = await readPage(app, '/compare');
+  for (let i = 0; i < 100 && !result.includes('compare-table'); i += 1) {
+    await delay(100);
+    result = await readPage(app, '/compare');
+  }
+  assert.match(result, /Draft A<small>Future · €182<\/small>/);
+  assert.match(result, /Draft B<small>Future · €224.87<\/small>/);
+  assert.match(result, /Draft C<small>Concert pe plaj/);
+  assert.match(result, /<th scope="row">Favorable support<\/th><td>[\d.]+%<\/td><td>[\d.]+% <small class="delta">\(-[\d.]+\)<\/small>/);
+  assert.match(result, /<th scope="row">Verdict<\/th><td><strong>(GO|REVISE|NO-GO)<\/strong>/);
+  assert.match(result, /Every draft ran on Festival comments with the same model seed/);
+});

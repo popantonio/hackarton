@@ -1,51 +1,82 @@
 """Use the shared import and simulation contracts from the local organizer demo."""
 
+import base64
 import json
 import sys
+from itertools import cycle
 from pathlib import Path
 
 from fan_data.importer import UploadError, import_csv
+from fan_data.panel import build_panel
 from simulation import Scenario, SimulationRun
 from simulation.demo import FixtureProvider
 
 
-def upload_report(data):
-    try:
-        report = import_csv(data).report
-    except UploadError as error:
-        if error.report is None:
-            return {"error": str(error)}
-        report = error.report
-        report["error"] = str(error)
-    # Keep the totals while bounding the number of row diagnostics on the page.
-    report["errors"] = report["errors"][:20]
-    return report
+def diagnostics(errors, filename):
+    return [dict(row, filename=filename) for row in errors[:20]]
+
+
+def import_audience(files):
+    messages = []
+    errors = []
+    skipped = 0
+    for filename, data in files:
+        try:
+            result = import_csv(data)
+        except UploadError as error:
+            report = dict(error.report or {})
+            report["errors"] = diagnostics(report.get("errors", []), filename)
+            return {"report": dict(report, error=f"{filename}: {error}")}
+        messages.extend(result.messages)
+        skipped += len(result.errors)
+        errors.extend(diagnostics(result.errors, filename))
+    report = {"accepted": len(messages), "skipped": skipped, "errors": errors[:20]}
+    return {"report": report, "panel": build_panel(messages, seed=42)}
+
+
+def panel_answers(panel, examples, run_id):
+    """Cycle the fixed answers within each segment, using the full set for new segments."""
+    answers = {}
+    for segment in panel["segments"]:
+        key = segment["segment_id"]
+        matching = [row for row in examples if row["segment_id"] == key]
+        answers[key] = cycle(matching or examples)
+    return [
+        dict(next(answers[person["segment_id"]]), run_id=run_id,
+             persona_id=person["persona_id"], segment_id=person["segment_id"])
+        for person in panel["personas"]
+    ]
 
 
 def simulate(request):
     fixture = json.loads(Path("simulation/fixtures/demo.json").read_text(encoding="utf-8"))
     run_id = request["id"]
-    responses = [dict(row, run_id=run_id) for row in fixture["responses"]]
-    run = SimulationRun(fixture["panel"], Scenario(**request["offer"]),
-                        FixtureProvider(responses), run_id=run_id)
-    return run.execute()
+    panel = request.get("panel", fixture["panel"])
+    responses = panel_answers(panel, fixture["responses"], run_id)
+    return SimulationRun(panel, Scenario(**request["offer"]),
+                         FixtureProvider(responses), run_id=run_id).execute()
+
+
+def sample(filename):
+    data = (Path("fan_data/samples") / filename).read_bytes()
+    return import_audience([(filename, data)])
 
 
 def seed():
-    samples = Path("fan_data/samples")
     return {
-        "comments": upload_report((samples / "comments.csv").read_bytes()),
-        "chat": upload_report((samples / "livestream_chat.csv").read_bytes()),
+        "comments": sample("comments.csv"),
+        "chat": sample("livestream_chat.csv"),
         "report": simulate({"id": "open-air-comments", "offer": {
             "concept": "Open Air Sessions", "price_eur": 35,
         }}),
     }
 
 
+def upload():
+    files = json.load(sys.stdin)
+    return import_audience((file["name"], base64.b64decode(file["data"])) for file in files)
+
+
 if __name__ == "__main__":
-    operations = {
-        "seed": seed,
-        "upload": lambda: upload_report(sys.stdin.buffer.read()),
-        "scenario": lambda: simulate(json.load(sys.stdin)),
-    }
+    operations = {"seed": seed, "upload": upload, "scenario": lambda: simulate(json.load(sys.stdin))}
     print(json.dumps(operations[sys.argv[1]]()))

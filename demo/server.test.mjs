@@ -139,7 +139,8 @@ test('the simulated report ranks objections and shows the right denominators for
   await app.submit('/scenario/after-hours?upload=comments');
   await waitForStatus(app, 'completed');
   const rerun = await readPage(app, '/report');
-  assert.match(segment(rerun, 'lineup'), /Willing to pay €48 or more<\/dt><dd>66.67% \(2 of 3\)/);
+  assert.match(rerun, /2000 of 2000 simulated responses/);
+  assert.match(segment(rerun, 'lineup'), /Willing to pay €48 or more<\/dt><dd>66.67% \(250 of 375\)/);
 });
 
 test('only explicit publication exposes a fan page, and later approvals preserve its snapshot', async (t) => {
@@ -192,11 +193,11 @@ test('the reservations API receives the reviewed offer and a failed publication 
   const path = formAction(await readPage(app, '/scenario'), '/scenario/run');
   assert.equal((await app.submit(path, new URLSearchParams(scenario))).status, 303);
   await waitForStatus(app, 'completed');
-  draft.scenario.id = workspace.read().scenario.id;
+  draft.run_id = workspace.read().scenario.id;
   const report = await readPage(app, '/report');
   assert.equal((await app.submit(formAction(report, '/campaign/draft'))).status, 303);
   assert.deepEqual(requests[0], ['POST', '/api/campaigns', {
-    scenario: draft.scenario, target: draft.target, deadline: draft.deadline,
+    run_id: draft.run_id, scenario: draft.scenario, target: draft.target, deadline: draft.deadline,
   }]);
   const privatePage = await readPage(app, '/campaign');
   assert.match(privatePage, /Night Tram · Day show/);
@@ -242,7 +243,7 @@ test('both shared CSV exports can be uploaded and the shared simulation fixture 
   const completed = await waitForStatus(app, 'completed');
   assert.ok(completed.includes(`${shared.scenario.headliner} · ${shared.scenario.concept}`));
   assert.match(completed, /€42.75 ticket · livestream_chat.csv/);
-  assert.ok(completed.includes(`${shared.responses.length} of ${shared.panel.persona_count} simulated responses`));
+  assert.match(completed, /2000 of 2000 simulated responses/);
   const report = await readPage(app, '/report');
   assert.match(report, /Willing to pay €42.75 or more/);
   const draft = await followAction(app, report, formAction(report, '/campaign/draft'), '/campaign');
@@ -262,6 +263,12 @@ test('partially usable and rejected files show physical line diagnostics without
   assert.match(errorPage, /No usable rows/);
   assert.match(errorPage, /0 accepted · 1 skipped/);
   assert.match(errorPage, /Line 2 · Add message text/);
+  const selection = new FormData();
+  selection.append('csv', new Blob(['source_type,text\ncomment,The lineup!']), 'first.csv');
+  selection.append('csv', new Blob(['source_type,text\nlivestream_chat,']), 'second.csv');
+  const unusable = await app.submit('/upload/file', selection);
+  assert.equal(unusable.status, 422);
+  assert.match(await unusable.text(), /second.csv: No usable rows/);
   const badHeader = await upload(app, 'text\nhello', 'missing.csv');
   assert.match(await badHeader.text(), /Add the missing CSV header\(s\) source_type/);
   assert.equal(await readPage(app, '/upload'), active);

@@ -29,5 +29,11 @@ function runWorker(operation, input) {
   });
 }
 
-export const importCsv = (bytes) => runWorker('upload', bytes);
-export const simulate = (id, offer) => runWorker('scenario', JSON.stringify({ id, offer }));
+export async function importCsv(files) {
+  const sources = await Promise.all(files.map(async (file) => ({
+    name: file.name, data: Buffer.from(await file.arrayBuffer()).toString('base64'),
+  })));
+  return runWorker('upload', JSON.stringify(sources));
+}
+
+export const simulate = (id, offer, panel) => runWorker('scenario', JSON.stringify({ id, offer, panel }));

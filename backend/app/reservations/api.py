@@ -54,3 +54,14 @@ def get_campaign(campaign_id: str, store: Store, now: Now) -> CampaignView:
         return CampaignView.from_domain(store.get(campaign_id, now=now))
     except NotFoundError as error:
         raise _not_found() from error
+
+
+@router.post("/{campaign_id}/publish", response_model=CampaignView)
+def publish_campaign(campaign_id: str, store: Store, now: Now) -> CampaignView:
+    """Make a draft public at /c/{public_slug}. Publishing again changes nothing."""
+    try:
+        return CampaignView.from_domain(store.publish(campaign_id, now=now))
+    except NotFoundError as error:
+        raise _not_found() from error
+    except LifecycleError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error

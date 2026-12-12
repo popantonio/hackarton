@@ -1,0 +1,97 @@
+@if (loadError(); as message) {
+  <section class="card">
+    <h1>Campaign not available</h1>
+    <p>{{ message }}</p>
+  </section>
+} @else if (campaign(); as c) {
+  <article class="card">
+    <p class="eyebrow">Help decide if this event happens</p>
+    <h1>{{ title() }}</h1>
+    @if (subtitle(); as s) {
+      <p class="subtitle">{{ s }}</p>
+    }
+
+    <dl class="facts">
+      <div>
+        <dt>Expected ticket price</dt>
+        <dd>{{ c.price_eur | currency: 'EUR' }}</dd>
+      </div>
+      <div>
+        <dt>Deadline</dt>
+        <dd>{{ c.deadline | date: 'EEE d MMM y, HH:mm' }} <span class="hint">(your time)</span></dd>
+      </div>
+    </dl>
+
+    <section class="progress" aria-label="Reservation progress">
+      <div class="progress-label">
+        <strong>{{ c.verified_count }}</strong> of {{ c.target }} confirmed reservations needed
+      </div>
+      <div
+        class="bar"
+        role="progressbar"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="c.target"
+        [attr.aria-valuenow]="c.verified_count"
+      >
+        <div class="fill" [style.width.%]="progressPercent()"></div>
+      </div>
+    </section>
+
+    @switch (c.status) {
+      @case ('confirmed') {
+        <p class="outcome confirmed" role="status">
+          It's happening! {{ c.verified_count }} fans confirmed, meeting the target of {{ c.target }}.
+          The organizer will contact everyone who reserved about tickets.
+        </p>
+      }
+      @case ('unsuccessful') {
+        <p class="outcome unsuccessful" role="status">
+          This event won't go ahead: {{ c.verified_count }} of the {{ c.target }} needed reservations were
+          confirmed by the deadline. Reserving was free, so there is nothing to refund.
+        </p>
+      }
+      @default {
+        @if (c.accepting_reservations) {
+          <section class="reserve">
+            <h2>Reserve your spot for free</h2>
+            <p class="no-payment">
+              <strong>No payment needed.</strong> A reservation tells the organizer you would buy a ticket at
+              this price. You are not charged and you can simply ignore the event if it goes ahead.
+              Your reservation counts once you confirm the link we email you.
+            </p>
+
+            @if (submitState() === 'sent') {
+              <p class="notice success" role="status">{{ submitMessage() }}</p>
+            } @else {
+              <form (submit)="$event.preventDefault(); reserve()" novalidate>
+                <label for="email">Email address</label>
+                <div class="field">
+                  <input
+                    id="email"
+                    type="email"
+                    autocomplete="email"
+                    placeholder="ana@example.com"
+                    [formControl]="email"
+                  />
+                  <button type="submit" [disabled]="submitState() === 'sending'">
+                    {{ submitState() === 'sending' ? 'Sending…' : 'Reserve for free' }}
+                  </button>
+                </div>
+                @if (email.touched && email.invalid) {
+                  <p class="notice error">Enter a valid email address, for example ana@example.com.</p>
+                }
+                @if (submitState() === 'error') {
+                  <p class="notice error" role="alert">{{ submitMessage() }}</p>
+                }
+              </form>
+            }
+          </section>
+        } @else {
+          <p class="outcome" role="status">Reservations are closed. The result will appear here shortly.</p>
+        }
+      }
+    }
+  </article>
+} @else {
+  <p class="loading">Loading campaign…</p>
+}

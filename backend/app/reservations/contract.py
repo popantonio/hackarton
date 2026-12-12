@@ -95,3 +95,44 @@ class CampaignView(BaseModel):
             public_slug=campaign.public_slug,
             outcome=outcome,
         )
+
+
+class PublicCampaignView(BaseModel):
+    """What anyone with the public link sees. No internal IDs or workspace data."""
+
+    slug: str
+    status: Status = Field(description="published, confirmed or unsuccessful. Drafts are never public.")
+    headliner: str | None
+    concept: str | None
+    price_eur: PriceEur = Field(description="Expected ticket price. Reserving is free.")
+    target: int
+    verified_count: int = Field(description="Verified reservations so far, or the final count after the deadline.")
+    deadline: datetime
+    accepting_reservations: bool
+
+    @classmethod
+    def from_domain(cls, campaign: Campaign, *, verified_count: int, accepting: bool) -> PublicCampaignView:
+        return cls(
+            slug=campaign.public_slug,
+            status=campaign.status,
+            headliner=campaign.scenario.headliner,
+            concept=campaign.scenario.concept,
+            price_eur=campaign.price_eur,
+            target=campaign.target,
+            verified_count=verified_count,
+            deadline=_utc(campaign.deadline),
+            accepting_reservations=accepting,
+        )
+
+
+class ReservationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=254)
+
+
+class ReservationAccepted(BaseModel):
+    """The same answer for new and repeated requests, so the endpoint does not
+    reveal whether an address has already reserved."""
+
+    message: str

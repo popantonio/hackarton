@@ -15,6 +15,8 @@ class Settings:
     # Stand-in for the signed-in organizer's workspace until the organizer
     # epic adds authentication. Only server-side code decides the workspace.
     workspace_id: str = "demo"
+    # Where fans open public pages; used to build campaign and email links.
+    public_url: str = "http://localhost:4200"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -22,4 +24,5 @@ class Settings:
         return cls(
             database=Path(os.environ.get("HACKARTON_DATABASE", defaults.database)),
             workspace_id=os.environ.get("HACKARTON_WORKSPACE", defaults.workspace_id),
+            public_url=os.environ.get("HACKARTON_PUBLIC_URL", defaults.public_url).rstrip("/"),
         )

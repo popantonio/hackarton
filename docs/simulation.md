@@ -111,7 +111,7 @@ persona's budget, and each has a test for its direction.
 
 | Factor | Assumption |
 | --- | --- |
-| Starting budget | The festival's full-run price at its cheapest published per-day rate (Beach Please €182), or €60 without a profile, with log standard deviation 0.45 |
+| Starting budget | Log-normal with standard deviation 0.45, around a median set so 70% of fans can afford the festival's current price before other factors (`BASELINE_WILLING`). The current price is the full-run price at the cheapest published per-day rate (Beach Please €182, so a median of about €230), or €60 without a profile. Fans who comment mostly buy tickets, so the current price sits below most budgets. |
 | Price sensitivity | `high` ×0.7, `low` ×1.3, `medium` and `unknown` ×1 |
 | Engagement | `repeat` ×1.1, `superfan` ×1.25 |
 | Favorite announced | ×1.35 and +0.5 log-odds when the headliner or announcement names an artist the fan mentioned, including artists outside the festival lineup |

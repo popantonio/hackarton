@@ -16,7 +16,10 @@ with username `demo` and the temporary password printed in the terminal. If that
 busy, pass another one, for example `node demo/server.mjs 4174`, and open the
 address printed in the terminal.
 
-1. On **Upload**, choose one or both CSVs from [fan_data/samples](fan_data/samples)
+1. On **Upload**, pick the festival under **Festival**: Beach, Please! 2026,
+   Galaxia or Nebula X at Nibiru 2026. Each festival keeps its own upload and
+   latest run, and its profile sets the artists and prices the app recognizes
+   and the model's starting budget. Then choose one or both CSVs from [fan_data/samples](fan_data/samples)
    and select **Upload CSV**. The importer combines the accepted rows and builds
    a 2,000-persona panel with seed 42. The page shows accepted and skipped counts
    and identifies the file and line for skipped rows. A rejected selection leaves

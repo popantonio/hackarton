@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CampaignError } from './campaigns.mjs';
-import { seedDemo, simulate } from './pipeline.mjs';
+import { listProfiles, seedDemo, simulate } from './pipeline.mjs';
 
 export const concepts = [
   { id: 'open-air', name: 'Open Air Sessions', priceEur: 35 },
@@ -12,18 +12,23 @@ export function offerName({ headliner, concept }) {
 }
 
 let seed;
+let festivals;
 
 export function createWorkspace({ id, clock, execute = simulate, campaigns }) {
   seed ??= seedDemo();
+  festivals ??= listProfiles();
   const samples = [
     { id: 'comments', name: 'Festival comments', sourceType: 'comment', ...seed.comments },
     { id: 'chat', name: 'Livestream chat', sourceType: 'livestream_chat', ...seed.chat },
   ];
-  let upload = samples[0];
-  const report = { ...seed.report, run_id: randomUUID() };
-  let scenario = {
-    id: report.run_id, offer: report.scenario, upload, status: report.status, report,
-  };
+  // Each festival keeps its own active upload and latest run, so switching never mixes them.
+  const byFestival = new Map(festivals.map((profile) => {
+    const report = { ...seed.report, run_id: randomUUID() };
+    return [profile.id, { upload: samples[0],
+      scenario: { id: report.run_id, offer: report.scenario, upload: samples[0], status: report.status, report } }];
+  }));
+  let profile = festivals[0];
+  const current = () => byFestival.get(profile.id);
   let campaign = null;
   let emailPreview = null;
   let saving = false;
@@ -39,6 +44,7 @@ export function createWorkspace({ id, clock, execute = simulate, campaigns }) {
   }
 
   async function approveDraft() {
+    const { scenario } = current();
     if (scenario.status !== 'completed') throw new CampaignError('Only a completed scenario can be approved.');
     if (campaign?.run_id === scenario.id) return;
     const approved = scenario;
@@ -59,9 +65,10 @@ export function createWorkspace({ id, clock, execute = simulate, campaigns }) {
   }
 
   function runScenario(offer) {
-    const run = { id: randomUUID(), offer, upload, status: 'pending' };
-    scenario = run;
-    execute(run.id, offer, run.upload.panel).then((report) => {
+    const state = current();
+    const run = { id: randomUUID(), offer, upload: state.upload, profile, status: 'pending' };
+    state.scenario = run;
+    execute(run.id, offer, run.upload.panel, profile.id).then((report) => {
       run.report = report;
       run.status = report.status;
     }).catch(() => { run.status = 'failed'; });
@@ -69,10 +76,13 @@ export function createWorkspace({ id, clock, execute = simulate, campaigns }) {
 
   return {
     runScenario, approveDraft, publish,
-    read: () => ({ workspaceName: id === 'demo' ? 'Fieldwork Festival' : id,
-      samples, upload, scenario, campaign, emailPreview, publicLink: campaigns.publicLink }),
+    read: () => ({ workspaceName: id === 'demo' ? 'Fieldwork Festival' : id, profile, festivals,
+      samples, ...current(), campaign, emailPreview, publicLink: campaigns.publicLink }),
     loadUpload(sample) {
-      upload = sample;
+      current().upload = sample;
+    },
+    selectProfile(profileId) {
+      profile = festivals.find((item) => item.id === profileId) ?? profile;
     },
     previewEmail() {
       emailPreview = {

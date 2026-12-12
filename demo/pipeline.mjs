@@ -15,6 +15,10 @@ export function seedDemo() {
   return JSON.parse(execFileSync(python, args('seed'), options));
 }
 
+export function listProfiles() {
+  return JSON.parse(execFileSync(python, args('profiles'), options));
+}
+
 function runWorker(operation, input) {
   return new Promise((resolveResult, reject) => {
     const child = execFile(python, args(operation), options, (error, output) => {
@@ -30,13 +34,13 @@ function runWorker(operation, input) {
   });
 }
 
-export async function importCsv(files) {
+export async function importCsv(files, profile) {
   const sources = await Promise.all(files.map(async (file) => ({
     name: file.name, data: Buffer.from(await file.arrayBuffer()).toString('base64'),
   })));
-  return runWorker('upload', JSON.stringify(sources));
+  return runWorker('upload', JSON.stringify({ files: sources, profile }));
 }
 
 export const parseAnnouncement = (request) => runWorker('announce', JSON.stringify(request));
 
-export const simulate = (id, offer, panel) => runWorker('scenario', JSON.stringify({ id, offer, panel }));
+export const simulate = (id, offer, panel, profile) => runWorker('scenario', JSON.stringify({ id, offer, panel, profile }));

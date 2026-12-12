@@ -125,3 +125,4 @@ dd { margin:0; text-align:right; font-weight:650; }
 @media (max-width:720px) { .panels,.explore { grid-template-columns:1fr; } .metrics { gap:8px; } .metric { padding:12px; } nav { justify-content:space-between; gap:6px; } .hero-copy { max-width:96%; padding:20px; } }
 @media (max-width:480px) { .mast-label,nav b { display:none; } nav a { font-size:12px; } .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .metric:last-child { grid-column:1/-1; display:grid; grid-template-columns:1fr auto; align-items:center; } .metric:last-child > strong { grid-row:1/3; grid-column:2; margin:0; } .metric-label { font-size:12px; } .bar-row { grid-template-columns:63px 1fr 53px; } .axis { margin-inline:71px 61px; } .page-title { gap:8px; } .quiet-action { padding:6px 8px; font-size:12px; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+.choice.current strong { color:var(--lime); }

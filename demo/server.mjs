@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { concepts, createWorkspace } from './fixtures.mjs';
-import { FormError, submitScenario, uploadFile } from './forms.mjs';
+import { FormError, submitComparison, submitScenario, uploadFile } from './forms.mjs';
 import { CampaignError, fixtureCampaigns } from './campaigns.mjs';
 import { organizerWorkspaces, serverOptions } from './access.mjs';
 import { renderPage, renderPublicCampaign } from './pages.mjs';
@@ -16,7 +16,7 @@ const resources = [
 ];
 const assets = new Map(resources.map(([url, file, type]) =>
   [url, { type, body: readFileSync(new URL(file, import.meta.url)) }]));
-const organizerPages = new Set(['/', '/upload', '/scenario', '/report', '/campaign']);
+const organizerPages = new Set(['/', '/upload', '/scenario', '/report', '/compare', '/campaign']);
 
 function fixtureActions(workspace) {
   const { upload, scenario, campaign, samples, festivals } = workspace.read();
@@ -24,6 +24,7 @@ function fixtureActions(workspace) {
     ['/upload/file', { run: (req) => uploadFile(req, workspace) }],
     ['/scenario/run', { query: `upload=${upload.id}`, run: (req) => submitScenario(req, workspace, upload.id) }],
     ['/campaign/draft', { query: `run=${scenario.id}`, run: () => workspace.approveDraft() }],
+    ['/compare/run', { query: `upload=${upload.id}`, run: (req) => submitComparison(req, workspace, upload.id) }],
   ]);
   if (campaign) {
     actions.set('/campaign/publish', { query: `id=${campaign.id}`, run: () => workspace.publish() });

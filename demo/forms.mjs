@@ -79,6 +79,26 @@ async function announcedOffer(form, values, details, announce, profile) {
   return result.offer;
 }
 
+export async function submitComparison(req, workspace, expectedUpload, announce = parseAnnouncement) {
+  const form = await readForm(req, 16384);
+  const drafts = ['A', 'B', 'C'].map((label, index) => ({
+    label, announcement: formText(form, `announcement_${index}`), price: formText(form, `price_${index}`),
+  }));
+  const details = { values: { drafts } };
+  const filled = drafts.filter((draft) => draft.announcement);
+  if (filled.length < 2) throw new FormError('Paste at least two announcement drafts to compare.', 422, details);
+  const profile = workspace.read().profile.id;
+  const offers = [];
+  for (const draft of filled) {
+    if (draft.announcement.length > 2000) throw new FormError(`Draft ${draft.label}: shorten it to 2,000 characters.`, 422, details);
+    const result = await announce({ text: draft.announcement, price_eur: priceFrom(draft.price, details), profile });
+    if (result.error) throw new FormError(`Draft ${draft.label}: ${result.error}`, 422, details);
+    offers.push({ label: draft.label, offer: result.offer, understood: result.understood });
+  }
+  if (workspace.read().upload.id !== expectedUpload) throw new FormError('The active upload changed. Review it and submit again.', 409, details);
+  workspace.runComparison(offers);
+}
+
 export async function submitScenario(req, workspace, expectedUpload, announce = parseAnnouncement) {
   const form = await readForm(req, 16384);
   const values = {

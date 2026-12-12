@@ -1,4 +1,4 @@
-"""Batch simulations and organizer reports for Hackarton."""
+"""Batch simulations and organizer reports for AI, Please!"""
 
 from .contracts import Scenario
 from .demo import fixture_run

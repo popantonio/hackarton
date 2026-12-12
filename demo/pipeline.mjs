@@ -7,7 +7,8 @@ const worker = fileURLToPath(new URL('./fixture_worker.py', import.meta.url));
 const args = (operation) => ['-B', '-X', 'utf8', worker, operation];
 const options = {
   cwd: pipelineRoot, env: { ...process.env, PYTHONPATH: pipelineRoot },
-  encoding: 'utf8', windowsHide: true, timeout: 30000,
+  // Panels with persona traits exceed the 1 MiB default output buffer.
+  encoding: 'utf8', windowsHide: true, timeout: 30000, maxBuffer: 64 * 1024 * 1024,
 };
 
 export function seedDemo() {

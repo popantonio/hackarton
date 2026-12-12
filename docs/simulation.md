@@ -118,6 +118,22 @@ factor: `price` when the budget is below the price, then `lineup`, `access`,
 fan's draws paired across prices and offers, so comparisons between drafts
 are less noisy than independent runs.
 
+### Verdict
+
+The organizer adds `verdict` (from `simulation.verdict.assess`) to completed
+model runs. Fixed-answer runs get none, because they ignore the offer.
+
+| Field | Meaning |
+| --- | --- |
+| `score` | 0–100: 40% favorable support, 40% share willing to pay the asking price, 20% support among `repeat` and `superfan` personas. Missing parts are left out and the rest reweighted |
+| `verdict` | `GO` when the score is at least 65 and its range starts at 50 or more, `NO-GO` below 40, otherwise `REVISE` |
+| `range`, `components[*].range` | 95% ranges from 500 resamples of the real authors behind the panel (`author_ref`) |
+| `author_count`, `warning` | Real authors behind the panel, and a warning below 30 authors or when the panel has no author references |
+
+The weights and thresholds are assumptions to discuss, not a sales forecast.
+Ranges show how much the result depends on which fans happened to comment.
+They do not include model error, so they understate the real uncertainty.
+
 `--provider chat` opts into sending the offer and synthetic personas to a
 trusted HTTPS JSON chat service. Configure `HACKARTON_CHAT_URL` with the full
 endpoint path, `HACKARTON_MODEL` and `HACKARTON_API_KEY` in the environment.

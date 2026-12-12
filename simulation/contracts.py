@@ -61,6 +61,8 @@ class Persona:
     focus: str
     expression: str
     traits: Traits | None = None
+    # An opaque per-panel author number, used only to resample real authors for ranges.
+    author_ref: str | None = None
 
 
 def _traits(raw) -> Traits | None:
@@ -98,7 +100,10 @@ def read_panel(panel: dict) -> tuple[dict[str, int], dict[str, Persona]]:
             if (key not in counts or attrs["focus"] not in SEGMENT_FOCUSES[key]
                     or attrs["expression"] not in ("question", "exclamation", "statement")):
                 raise ValueError("Unexpected panel segment or persona attributes.")
-            people[pid] = Persona(pid, key, attrs["focus"], attrs["expression"], _traits(row.get("traits")))
+            ref = row.get("author_ref")
+            if ref is not None and not (isinstance(ref, str) and re.fullmatch(r"a\d{4,6}", ref)):
+                raise ValueError("Unexpected author reference.")
+            people[pid] = Persona(pid, key, attrs["focus"], attrs["expression"], _traits(row.get("traits")), ref)
         if (not people or type(panel["persona_count"]) is not int
                 or panel["persona_count"] != len(people)
                 or Counter(p.segment_id for p in people.values()) != Counter(counts)):

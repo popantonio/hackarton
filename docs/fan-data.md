@@ -156,7 +156,10 @@ pair, whose `traits` the persona carries.
 No fan text, author hash, age, location or income enters the panel. Pass
 `profiles=[profile]` to `build_panel` to match one festival's artists; the
 default uses every bundled profile. Each persona carries a synthetic
-`persona_id`, its `segment_id`, a sampled `attributes` object and `traits`.
+`persona_id`, its `segment_id`, a sampled `attributes` object, `traits` and an
+`author_ref` such as `a0007`. The reference numbers real authors within this
+panel only, so verdict ranges can resample authors. It is not derived from the
+author hash.
 Panels without author hashes keep the same persona IDs and attributes as
 version 1. Equivalent inputs and the same integer seed reproduce the same
 ordered panel, independent of input order or database IDs. Key simulation

@@ -85,7 +85,8 @@ class ChatProvider:
         data = {
             "run_id": run_id, "scenario": asdict(scenario),
             # Version 1 personas have no traits; leave the key out rather than send null.
-            "personas": [{k: v for k, v in asdict(person).items() if v is not None} for person in batch],
+            "personas": [{k: v for k, v in asdict(person).items() if v is not None and k != "author_ref"}
+                         for person in batch],
         }
         body = json.dumps({
             "model": self._model,

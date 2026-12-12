@@ -34,11 +34,39 @@ function modelNote(provider) {
   return escape(models[provider] ?? `Answers come from ${provider}.`);
 }
 
+const parts = {
+  support: 'Favorable support',
+  at_price: 'Willing to pay the asking price',
+  core_support: 'Support among repeat fans and superfans',
+};
+
+function withRange(value, range) {
+  if (value == null) return 'Unavailable';
+  return range ? `${value}% <small>(95% range ${range[0]}–${range[1]})</small>` : `${value}%`;
+}
+
+export function verdictCard(verdict) {
+  if (!verdict) return '';
+  const rows = Object.entries(parts).map(([key, label]) => {
+    const part = verdict.components[key];
+    return `<dt>${label} <small>weight ${Math.round(part.weight * 100)}%</small></dt><dd>${withRange(part.value, part.range)}</dd>`;
+  }).join('');
+  const { go_score: go, go_lower_bound: lower, no_go_below: noGo } = verdict.thresholds;
+  const tone = { GO: 'go', REVISE: 'revise', 'NO-GO': 'no-go' }[verdict.verdict];
+  return `<section class="card verdict verdict-${tone}"><div class="kicker"><i></i> Decision</div>
+    <h2>${escape(verdict.verdict)}</h2>
+    <p class="verdict-score">Score <strong>${verdict.score}</strong> of 100 <small>(95% range ${verdict.range[0]}–${verdict.range[1]}, from ${verdict.author_count} real authors)</small></p>
+    <dl>${rows}</dl>
+    <p class="assumption">GO needs a score of at least ${go} and a range starting at ${lower} or more. NO-GO is below ${noGo}. Everything else is REVISE. These thresholds and weights are assumptions, not a sales forecast.</p>
+    <small>${escape(verdict.method)}</small>
+    ${verdict.warning ? `<p class="warning" role="note">${escape(verdict.warning)}</p>` : ''}</section>`;
+}
+
 export function reportScreen({ scenario }) {
   if (scenario.status !== 'completed') return card('Report unavailable', '<p>Complete a scenario to review its results.</p>');
   const { report, offer } = scenario;
   const segments = report.segments.map((row) => segmentCard(row, offer.price_eur));
-  return overview(scenario) + '<div class="explore">' + comparison(report) + prediction(report, offer.price_eur) + '</div>' +
+  return overview(scenario) + verdictCard(report.verdict) + '<div class="explore">' + comparison(report) + prediction(report, offer.price_eur) + '</div>' +
     `<div class="detail-title"><h2>Inside the segments</h2><p>${modelNote(report.provider)} Price metrics use only stated amounts.</p></div>` +
     segments.join('') + card('Campaign approval',
     `<p>Use this scenario and its €${offer.price_eur} asking price for a private campaign.</p>

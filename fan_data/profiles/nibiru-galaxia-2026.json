@@ -1,0 +1,93 @@
+{
+  "id": "nibiru-galaxia-2026",
+  "name": "Galaxia at Nibiru 2026",
+  "location": "Nibiru, Costinești, Romania",
+  "currency": "RON",
+  "dates": {
+    "start": "2026-07-17",
+    "end": "2026-07-19",
+    "source": "https://www.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-hugel-nicky-jam-salvatore-ganacci-126824/"
+  },
+  "ron_per_eur": {
+    "value": 5.3497,
+    "as_of": "2026-12-10",
+    "note": "BNR reference rate",
+    "source": "https://www.bugetul.ro/curs-valutar-bnr-10-decembrie-2026/"
+  },
+  "genres": [],
+  "artists": [
+    {
+      "name": "Ozuna",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-hugel-nicky-jam-salvatore-ganacci-126824/"
+    },
+    {
+      "name": "DJ Snake",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-hugel-nicky-jam-salvatore-ganacci-126824/"
+    },
+    {
+      "name": "Gordo",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-hugel-nicky-jam-salvatore-ganacci-126824/"
+    },
+    {
+      "name": "HUGEL",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-hugel-nicky-jam-salvatore-ganacci-126824/"
+    },
+    {
+      "name": "Nicky Jam",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-hugel-nicky-jam-salvatore-ganacci-126824/"
+    },
+    {
+      "name": "Salvatore Ganacci",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-hugel-nicky-jam-salvatore-ganacci-126824/"
+    }
+  ],
+  "price_tiers": [
+    {
+      "name": "General Access",
+      "price": 659,
+      "currency": "RON",
+      "days": 4,
+      "source": "https://m.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-gordo-hugel-nicky-jam-salvatore-ganacci-126824/"
+    },
+    {
+      "name": "Golden Circle",
+      "price": 924,
+      "currency": "RON",
+      "days": 4,
+      "source": "https://m.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-gordo-hugel-nicky-jam-salvatore-ganacci-126824/"
+    },
+    {
+      "name": "VIP",
+      "price": 1299,
+      "currency": "RON",
+      "days": 4,
+      "source": "https://m.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-gordo-hugel-nicky-jam-salvatore-ganacci-126824/"
+    },
+    {
+      "name": "VIP 1 day",
+      "price": 449,
+      "currency": "RON",
+      "days": 1,
+      "source": "https://www.iabilet.ro/bilete-nibiru-galaxia-festival-feat-ozuna-dj-snake-hugel-nicky-jam-salvatore-ganacci-126824/"
+    }
+  ],
+  "youtube": {
+    "channel_ids": [],
+    "video_ids": [
+      {
+        "id": "-Ov73TLsyNk",
+        "title": "Primul weekend din NIBIRU - noua stațiune de pe litoral"
+      },
+      {
+        "id": "VCqCBjY1MH8",
+        "title": "NIBIRU, noua stațiune de pe litoral. Festivalul Galaxia ÎN PLINĂ DESFĂȘURARE"
+      }
+    ]
+  }
+}

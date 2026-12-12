@@ -1,0 +1,77 @@
+{
+  "id": "nibiru-nebula-x-2026",
+  "name": "Nebula X at Nibiru 2026",
+  "location": "Nibiru, Costinești, Romania",
+  "currency": "RON",
+  "dates": {
+    "start": "2026-07-24",
+    "end": "2026-07-26",
+    "source": "https://nibiru.net/event/nebula-x"
+  },
+  "ron_per_eur": {
+    "value": 5.3497,
+    "as_of": "2026-12-10",
+    "note": "BNR reference rate",
+    "source": "https://www.bugetul.ro/curs-valutar-bnr-10-decembrie-2026/"
+  },
+  "genres": [],
+  "artists": [
+    {
+      "name": "Black Coffee",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-nebula-x-festival-feat-black-coffee-john-summit-charlotte-de-witte-marco-carola-126833/"
+    },
+    {
+      "name": "John Summit",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-nebula-x-festival-feat-black-coffee-john-summit-charlotte-de-witte-marco-carola-126833/"
+    },
+    {
+      "name": "Charlotte de Witte",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-nebula-x-festival-feat-black-coffee-john-summit-charlotte-de-witte-marco-carola-126833/"
+    },
+    {
+      "name": "Marco Carola",
+      "aliases": [],
+      "source": "https://www.iabilet.ro/bilete-nibiru-nebula-x-festival-feat-black-coffee-john-summit-charlotte-de-witte-marco-carola-126833/"
+    },
+    {
+      "name": "The Martinez Brothers",
+      "aliases": [],
+      "source": "https://nibiru.net/en/article/90-new-artists-and-festivals-in-the-biggest-announcement-to-date-revealed-in-a-5-hour-live-marathon"
+    },
+    {
+      "name": "Mahony",
+      "aliases": [],
+      "source": "https://nibiru.net/en/article/90-new-artists-and-festivals-in-the-biggest-announcement-to-date-revealed-in-a-5-hour-live-marathon"
+    }
+  ],
+  "price_tiers": [
+    {
+      "name": "Day ticket from",
+      "price": 125,
+      "currency": "RON",
+      "days": 1,
+      "source": "https://nibiru.net/event/nebula-x"
+    },
+    {
+      "name": "VIP",
+      "price": 1019,
+      "currency": "RON",
+      "days": 4,
+      "source": "https://www.iconcert.ro/event/nebula-x-festival-2026"
+    },
+    {
+      "name": "Ultra VIP",
+      "price": 1274,
+      "currency": "RON",
+      "days": 4,
+      "source": "https://www.iconcert.ro/event/nebula-x-festival-2026"
+    }
+  ],
+  "youtube": {
+    "channel_ids": [],
+    "video_ids": []
+  }
+}

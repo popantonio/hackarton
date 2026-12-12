@@ -135,3 +135,32 @@ synthetic `persona_id`, its `segment_id` and a sampled `attributes` object.
 Equivalent profiles and the same integer seed reproduce the same ordered
 panel, independent of input order or database IDs. Key simulation responses
 by run and persona since persona IDs can recur across runs.
+
+## Festival profiles
+
+Each festival edition is one JSON file in [fan_data/profiles](../fan_data/profiles).
+The bundled profiles are `beach-please-2026`, `nibiru-galaxia-2026` and
+`nibiru-nebula-x-2026`. Nibiru is a resort that hosts several festivals, so each
+of its festivals gets its own profile. To add a festival, copy a file, rename it
+to the new `id` and replace every fact.
+
+| Field | Contents |
+| --- | --- |
+| `id`, `name`, `location`, `currency` | Lowercase ID matching the file name, display name, place, and `EUR` or `RON` |
+| `dates` | ISO `start` and `end` days |
+| `ron_per_eur` | The fixed rate used to convert lei, with the date it was taken |
+| `genres`, `artists` | Names. Artists can list `aliases` for spellings fans use |
+| `price_tiers` | `name`, `price`, `currency` and the number of `days` the ticket covers |
+| `youtube` | Festival `channel_ids` and `video_ids` with titles, for comment collection |
+
+Every fact needs an `https` source link. Leave a list empty when nothing
+reliable is published. Do not estimate prices or lineups.
+
+```python
+from fan_data.profiles import load_profile, load_profiles, to_eur
+
+galaxia = load_profile("nibiru-galaxia-2026")
+to_eur(659, "RON", galaxia)  # 123.18
+```
+
+Loading raises `ProfileError` naming the file and the first problem.

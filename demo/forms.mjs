@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { importCsv } from './pipeline.mjs';
+import { importCsv, parseAnnouncement } from './pipeline.mjs';
 
 const fileLimit = 1024 * 1024;
 const formLimit = 2 * fileLimit + 16384;
@@ -40,6 +40,13 @@ function selectedCsvFiles(form) {
   return files;
 }
 
+/** Show what the announcement parser understood without running the scenario. */
+export class AnnouncementCheck extends FormError {
+  constructor(details) {
+    super('', 200, details);
+  }
+}
+
 export async function uploadFile(req, workspace) {
   const files = selectedCsvFiles(await readForm(req, formLimit));
   const { report, panel } = await importCsv(files);
@@ -52,18 +59,43 @@ function formText(form, key) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-export async function submitScenario(req, workspace, expectedUpload) {
-  const form = await readForm(req, 16384);
-  const headliner = formText(form, 'headliner');
-  const concept = formText(form, 'concept');
-  const price = formText(form, 'price_eur');
-  const details = { values: { headliner, concept, price } };
-  if (!headliner && !concept) throw new FormError('Enter a headliner, an event concept, or both.', 422, details);
+function priceFrom(price, details) {
+  if (!price) return null;
   const decimal = price.replace(',', '.');
   const priceEur = Number(decimal);
   if (!/^(?:\d+|\d*\.\d{1,2})$/.test(decimal) || priceEur <= 0 || priceEur > 1e12) {
     throw new FormError('Enter a ticket price between €0.01 and €1,000,000,000,000 with at most two decimal places.', 422, details);
   }
+  return priceEur;
+}
+
+async function announcedOffer(form, values, details, announce) {
+  const { headliner, concept, announcement } = values;
+  if (announcement.length > 2000) throw new FormError('Shorten the announcement to 2,000 characters.', 422, details);
+  const result = await announce({ text: announcement, headliner, concept, price_eur: priceFrom(values.price, details) });
+  details.understood = result.understood;
+  if (form.get('intent') === 'check') throw new AnnouncementCheck(details);
+  if (result.error) throw new FormError(result.error, 422, details);
+  return result.offer;
+}
+
+export async function submitScenario(req, workspace, expectedUpload, announce = parseAnnouncement) {
+  const form = await readForm(req, 16384);
+  const values = {
+    announcement: formText(form, 'announcement'), headliner: formText(form, 'headliner'),
+    concept: formText(form, 'concept'), price: formText(form, 'price_eur'),
+  };
+  const details = { values };
+  let offer;
+  if (values.announcement) {
+    offer = await announcedOffer(form, values, details, announce);
+  } else {
+    if (form.get('intent') === 'check') throw new FormError('Paste an announcement draft to check it.', 422, details);
+    if (!values.headliner && !values.concept) throw new FormError('Enter an announcement, a headliner, an event concept, or a mix.', 422, details);
+    const priceEur = priceFrom(values.price, details);
+    if (priceEur == null) throw new FormError('Enter a ticket price in EUR.', 422, details);
+    offer = { headliner: values.headliner, concept: values.concept, price_eur: priceEur };
+  }
   if (workspace.read().upload.id !== expectedUpload) throw new FormError('The active upload changed. Review it and submit again.', 409, details);
-  workspace.runScenario({ headliner, concept, price_eur: priceEur });
+  workspace.runScenario(offer);
 }

@@ -24,14 +24,18 @@ class Scenario:
     price_eur: int | float
     headliner: str | None = None
     concept: str | None = None
+    # The organizer's draft announcement, when the offer came from one. Untrusted text.
+    announcement_text: str | None = None
 
     def __post_init__(self):
-        for field in ("headliner", "concept"):
+        for field in ("headliner", "concept", "announcement_text"):
             text = getattr(self, field)
             if text is not None:
                 if not isinstance(text, str):
-                    raise ValueError("Use text for the headliner and concept.")
+                    raise ValueError("Use text for the headliner, concept and announcement.")
                 object.__setattr__(self, field, text.strip() or None)
+        if self.announcement_text and len(self.announcement_text) > 2000:
+            raise ValueError("Shorten the announcement to 2000 characters.")
         if not (self.headliner or self.concept):
             raise ValueError("Supply a headliner, event concept or both.")
         if cents(self.price_eur) == 0:

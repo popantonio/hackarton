@@ -386,3 +386,40 @@ test('pending and failed runs cannot be approved and late work cannot replace a 
   assert.equal((await app.submit(`/campaign/draft?run=${second}`)).status, 409);
   assert.equal(await readPage(app, '/campaign'), initialDraft);
 });
+
+test('an announcement is checked before running and its campaign receives only the offer', async (t) => {
+  const requests = [];
+  const api = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    requests.push(JSON.parse(body));
+    res.writeHead(201, { 'Content-Type': 'application/json' }).end(JSON.stringify({ id: 'draft', status: 'draft',
+      scenario: requests[0].scenario, price_eur: 224.87, target: 120, deadline: '2027-01-08T00:00:00.000Z', public_slug: null }));
+  });
+  api.listen(0, '127.0.0.1');
+  await once(api, 'listening');
+  t.after(() => new Promise((resolve) => api.close(resolve)));
+  const campaigns = campaignApi(`http://127.0.0.1:${api.address().port}`, 'https://fans.example', 'a'.repeat(32));
+  const app = await startDemo(t, { clock: () => new Date('2027-01-01T00:00:00Z'), campaignsFor: () => campaigns });
+  const action = formAction(await readPage(app, '/scenario'), '/scenario/run');
+  const announcement = 'Beach, Please! 2027: FUTURE și Playboi Carti vin la Costinești! Abonament 1.203 lei, VIP 398€';
+
+  const check = await app.submit(action, new URLSearchParams({ announcement, intent: 'check' }));
+  assert.equal(check.status, 200);
+  const preview = await check.text();
+  assert.match(preview, /Understood from the announcement/);
+  assert.match(preview, /<dd>full drop<\/dd><dt>Artists<\/dt><dd>Future, Playboi Carti<\/dd>/);
+  assert.match(preview, /1203 lei \(€224.87\), €398/);
+  assert.match(preview, /Costine/);
+
+  const missing = await app.submit(action, new URLSearchParams({ announcement: 'Concert in aer liber', intent: 'run' }));
+  assert.equal(missing.status, 422);
+  assert.match(await missing.text(), /Add a ticket price/);
+
+  assert.equal((await app.submit(action, new URLSearchParams({ announcement, intent: 'run' }))).status, 303);
+  const completed = await waitForStatus(app, 'completed');
+  assert.match(completed, /€224.87 ticket · Festival comments · from an announcement/);
+  const report = await readPage(app, '/report');
+  assert.equal((await app.submit(formAction(report, '/campaign/draft'))).status, 303);
+  assert.deepEqual(requests[0].scenario, { headliner: 'Future', concept: null, price_eur: 224.87 });
+});

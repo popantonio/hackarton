@@ -36,4 +36,6 @@ export async function importCsv(files) {
   return runWorker('upload', JSON.stringify(sources));
 }
 
+export const parseAnnouncement = (request) => runWorker('announce', JSON.stringify(request));
+
 export const simulate = (id, offer, panel) => runWorker('scenario', JSON.stringify({ id, offer, panel }));

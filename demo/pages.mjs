@@ -43,20 +43,37 @@ function runStatus(scenario) {
   return counts + next('report', 'Review simulated report');
 }
 
+function understoodSummary(understood) {
+  if (!understood) return '';
+  const artists = understood.artists.length ? understood.artists.map(escape).join(', ') : 'none recognized';
+  const prices = understood.prices.length
+    ? understood.prices.map((p) => p.currency === 'EUR' ? `€${p.amount}` : `${p.amount} lei (€${p.price_eur})`).join(', ')
+    : 'none found';
+  const asking = understood.price_eur == null ? '' : `<dt>Asking price</dt><dd>€${understood.price_eur}, the lowest mentioned</dd>`;
+  return `<section class="understood" aria-label="What the announcement says"><h3>Understood from the announcement</h3>
+    <dl><dt>Type</dt><dd>${escape(understood.type.replace('_', ' '))}</dd><dt>Artists</dt><dd>${artists}</dd>
+    <dt>Prices</dt><dd>${escape(prices)}</dd>${asking}</dl>
+    <small>Fields you fill in below override what the announcement says.</small></section>`;
+}
+
 function scenarioScreen({ upload, scenario }, problem) {
   const values = problem.values ?? {};
   const options = concepts.map((item) => choice(item.name, `€${item.priceEur} ticket`,
     `scenario/${item.id}?upload=${upload.id}`, `Run ${item.name}`));
   return card('Test a scenario', `<p>Active upload · ${escape(upload.name)}</p>
     <form class="entry" action="/scenario/run?upload=${upload.id}" method="post">
-    <small>Enter a headliner, an event concept, or both.</small>
+    <label>Announcement draft<textarea name="announcement" rows="5" maxlength="2000" placeholder="Paste the post you plan to publish, in Romanian or English">${escape(values.announcement ?? '')}</textarea></label>
+    <small>Optional. Artists from the festival profiles and prices in lei or EUR are picked up automatically.</small>
+    ${understoodSummary(problem.understood)}
     <label>Headliner<input name="headliner" value="${escape(values.headliner ?? '')}"></label>
     <label>Event concept<input name="concept" value="${escape(values.concept ?? '')}"></label>
-    <label>Ticket price (EUR)<input name="price_eur" inputmode="decimal" required value="${escape(values.price ?? '')}"></label>
-    <button>Run scenario</button></form>${feedback(problem)}
+    <label>Ticket price (EUR)<input name="price_eur" inputmode="decimal" value="${escape(values.price ?? '')}"></label>
+    <small>Without an announcement, enter a headliner, a concept or both, and a price.</small>
+    <div class="form-actions"><button name="intent" value="run">Run scenario</button>
+    <button name="intent" value="check" class="secondary">Check announcement</button></div></form>${feedback(problem)}
     <details><summary>Use a sample scenario</summary>${choices(options)}</details>`) +
     card('Latest simulated run', `<span class="status">${escape(scenario.status)}</span>
-      <h3>${escape(offerName(scenario.offer))}</h3><p>€${scenario.offer.price_eur} ticket · ${escape(scenario.upload.name)}</p>
+      <h3>${escape(offerName(scenario.offer))}</h3><p>€${scenario.offer.price_eur} ticket · ${escape(scenario.upload.name)}${scenario.offer.announcement_text ? ' · from an announcement' : ''}</p>
       <small>New runs use the active upload to generate 2,000 personas, and the choice model answers for each one, reacting to the price, headliner and concept.</small>${runStatus(scenario)}`);
 }
 

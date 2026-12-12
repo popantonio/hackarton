@@ -44,6 +44,13 @@ class NotFoundError(LookupError):
     """Missing and out-of-workspace records have the same external behavior."""
 
 
+def _stored_message(message: Message) -> dict:
+    fields = asdict(message)
+    if message.author_hash is None:
+        del fields["author_hash"]
+    return fields
+
+
 class AudienceStore:
     """Bind one connection to an organizer and workspace from trusted context."""
 
@@ -65,7 +72,7 @@ class AudienceStore:
     def upload(self, data: bytes) -> dict:
         result = import_csv(data)
         upload_id = uuid4().hex
-        messages = [asdict(m) for m in result.messages]
+        messages = [_stored_message(m) for m in result.messages]
         with self._db:
             self._db.execute(
                 """INSERT INTO uploads (workspace_id, upload_id, report, messages)

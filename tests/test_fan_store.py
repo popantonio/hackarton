@@ -42,7 +42,9 @@ class StoreTests(unittest.TestCase):
         self.assertNotIn("HiddenMarker", json.dumps(report))
         self.assertNotIn(b"private", self.path.read_bytes())
         messages = json.loads(self.rows("SELECT messages FROM uploads")[0][0])
-        self.assertEqual(messages[0]["text"], "HiddenMarker budget")
+        self.assertEqual(messages, [
+            {"source_type": "comment", "text": "HiddenMarker budget", "timestamp": None}
+        ])
 
     def test_permission_is_persistent_per_upload_and_records_the_first_organizer(self):
         first = self.permitted(COMMENTS)
@@ -60,6 +62,18 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.get_panel(saved["panel_id"]), saved)
         self.assertEqual(saved["panel"], self.store.generate([second, first], seed=9)["panel"])
         self.assertNotIn("HiddenMarker", json.dumps(saved))
+
+    def test_author_hash_is_stored_with_its_message_and_removed_on_deletion(self):
+        digest = "abcdef01" * 8
+        uid = self.permitted(f"source_type,text,author_hash\ncomment,Great lineup,{digest}\n".encode())
+        messages = json.loads(self.rows("SELECT messages FROM uploads")[0][0])
+        self.assertEqual(messages[0]["author_hash"], digest)
+        with self.open_store() as reopened:
+            self.assertNotIn(digest, json.dumps(reopened.get_upload(uid)))
+            self.assertNotIn(digest, json.dumps(reopened.generate([uid], seed=9)))
+            self.assertEqual(reopened.delete_upload(uid)["deleted_messages"], 1)
+        self.assertEqual(self.rows("SELECT messages FROM uploads"), [])
+        self.assertNotIn(digest.encode(), self.path.read_bytes())
 
     def test_missing_and_duplicate_inputs_do_not_create_panels(self):
         uid = self.permitted(COMMENTS)

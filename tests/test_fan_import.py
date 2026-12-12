@@ -48,6 +48,33 @@ class ImportTests(unittest.TestCase):
         self.assertEqual([m.timestamp for m in result.messages],
                          ["2026-01-03T11:00:00+00:00", None, None])
 
+    def test_author_hash_is_optional_per_message(self):
+        digest = "0123456789abcdef" * 4
+        result = import_csv((
+            "text,source_type,author_hash\n"
+            f"Great lineup,comment,{digest}\n"
+            "Ready!,livestream_chat,\n"
+            "See you there,comment\n"
+        ).encode())
+        self.assertEqual([m.author_hash for m in result.messages], [digest, None, None])
+        self.assertEqual(result.report, {"accepted": 3, "skipped": 0, "errors": []})
+
+    def test_invalid_author_hash_skips_only_its_row_and_reports_its_start_line(self):
+        digest = "abcdef01" * 8
+        for invalid in (digest.upper(), digest[:-1], digest + "a", "g" * 64,
+                        "０" * 64, " " + digest, digest + " ", " ", "@private"):
+            with self.subTest(invalid=invalid):
+                result = import_csv((
+                    'source_type,text,author_hash\n'
+                    'comment,"First\nmessage",\n'
+                    f'comment,"Second\nmessage",{invalid}\n'
+                    f'comment,Third message,{digest}\n'
+                ).encode())
+                self.assertEqual([m.text for m in result.messages], ["First message", "Third message"])
+                self.assertEqual([e["line"] for e in result.errors], [4])
+                self.assertIn("author_hash", result.errors[0]["reason"])
+                self.assertNotIn("@private", json.dumps(result.report))
+
     def test_contacts_removed_before_any_analysis(self):
         result = import_csv((
             "source_type,text\n"

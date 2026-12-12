@@ -26,6 +26,7 @@ function segmentCard(segment, price) {
 
 const models = {
   'choice-v1': 'Answers come from choice-v1, an uncalibrated model. Each persona has an assumed budget around €60 that drops for streams and value fans and rises for lineup fans when a headliner is named. Treat the results as directional.',
+  'choice-v2': 'Answers come from choice-v2, an uncalibrated model. Budgets start from the festival price and shift with each fan\'s price sensitivity, engagement and whether the offer names artists they mentioned. Treat the results as directional.',
   fixture: 'Fixture runs replay sample answers and ignore the offer.',
 };
 

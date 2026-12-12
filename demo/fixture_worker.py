@@ -12,7 +12,7 @@ from fan_data.panel import build_panel
 from simulation import Scenario, SimulationRun
 from simulation import announcement
 from simulation.demo import FixtureProvider
-from simulation.providers import ChoiceModel
+from simulation.providers import ChoiceModelV2
 
 
 def diagnostics(errors, filename):
@@ -56,10 +56,10 @@ def panel_answers(panel, examples, run_id):
 
 
 def provider(panel, fixture, run_id, replay):
-    """Answer with the choice model. The seeded example and HACKARTON_SIMULATION=fixture replay fixed answers."""
+    """Answer with choice-v2. The seeded example and HACKARTON_SIMULATION=fixture replay fixed answers."""
     if replay or os.environ.get("HACKARTON_SIMULATION") == "fixture":
         return FixtureProvider(panel_answers(panel, fixture["responses"], run_id))
-    return ChoiceModel()
+    return ChoiceModelV2()
 
 
 def simulate(request, replay=False):

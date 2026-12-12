@@ -24,7 +24,7 @@ class OrganizerWorkerTests(unittest.TestCase):
     def test_the_choice_model_answers_by_default(self):
         result = self.run_offer(concept="Open-air summer show", price_eur=48)
         self.assertEqual(result["status"], "completed")
-        self.assertEqual(result["provider"], "choice-v1")
+        self.assertEqual(result["provider"], "choice-v2")
         self.assertEqual(result["overall"]["support_count"], 2000)
 
     def test_a_higher_price_lowers_support_and_the_share_willing_to_pay(self):

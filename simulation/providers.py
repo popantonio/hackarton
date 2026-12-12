@@ -113,3 +113,7 @@ class ChatProvider:
             raise ProviderError() from None
         finally:
             conn.close()
+
+
+# choice-v2 lives in its own module; re-exported so callers find every provider here.
+from .choice_v2 import ChoiceModelV2  # noqa: E402

@@ -210,7 +210,7 @@ test('the simulated report ranks objections and shows the right denominators for
   await waitForStatus(app, 'completed');
   const rerun = await readPage(app, '/report');
   assert.match(rerun, /2000 of 2000 simulated responses/);
-  assert.match(rerun, /Answers come from choice-v1/);
+  assert.match(rerun, /Answers come from choice-v2/);
   assert.match(segment(rerun, 'lineup'), /Willing to pay €48 or more<\/dt><dd>[\d.]+% \(\d+ of \d+\)/);
 });
 

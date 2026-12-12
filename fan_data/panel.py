@@ -7,8 +7,9 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
-from .importer import SOURCES, Message
+from .importer import SOURCES, Message, import_csv
 
 PANEL_SIZE = 2_000
 
@@ -35,6 +36,10 @@ _FOCUSES = {
         "atmosphere": r"\b(crowd|dance|vibes?|atmosphere)\b",
     },
 }
+
+# Public vocabulary for consumers that accept exported panels.
+SEGMENT_FOCUSES = {name: frozenset(focuses) for name, focuses in _FOCUSES.items()}
+SEGMENT_FOCUSES["general"] = frozenset({"event"})
 
 
 @dataclass(frozen=True, order=True)
@@ -137,3 +142,12 @@ def build_panel(messages: Iterable[Message], *, seed: int) -> dict:
         "segments": segments,
         "personas": _sample(segments, seed),
     }
+
+
+def demo_panel(seed: int = 42) -> dict:
+    """Build the same bundled audience for fan_data and simulation demos."""
+    samples = Path(__file__).parent / "samples"
+    messages = []
+    for filename in ("comments.csv", "livestream_chat.csv"):
+        messages.extend(import_csv((samples / filename).read_bytes()).messages)
+    return build_panel(messages, seed=seed)

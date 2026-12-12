@@ -51,6 +51,8 @@ Simulation can build scoring with fixtures while the persona pipeline is in prog
 
 Run `python -m fan_data demo --summary` from the repository root with Python 3.11+ to inspect the synthetic audience. The [fan data guide](docs/fan-data.md) covers the CSV files, JSON output, and pilot controls.
 
+Run `python -m simulation demo` for the fixed organizer report or `python -m simulation run --concept "In-person concert" --price-eur 56` for the local model. The [simulation guide](docs/simulation.md) covers the report contract, retries and held-out survey results.
+
 ## Import the Beads backlog
 
 Install the [Beads CLI](https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md) (`bd`) and clone the private repo. The commands below were tested with Beads 1.0.2 and use the [checked-in backlog](.beads/issues.jsonl).

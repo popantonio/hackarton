@@ -38,7 +38,7 @@ class ApiTestCase(unittest.TestCase):
                                  **self.settings_overrides)
         self.app = create_app(self.settings, clock=self.clock)
         self.client = self.enterContext(TestClient(self.app))
-        body = {"scenario": {"id": "s", "concept": "Open Air", "price_eur": 35}, "target": 1,
+        body = {"run_id": "fixture-v1", "scenario": {"concept": "Open Air", "price_eur": 35}, "target": 1,
                 "deadline": DEADLINE.isoformat()}
         draft = self.client.post("/api/campaigns", json=body).json()
         self.slug = self.client.post(f"/api/campaigns/{draft['id']}/publish").json()["public_slug"]
@@ -138,7 +138,7 @@ class SmtpMailerTests(unittest.TestCase):
             settings = Settings(database=Path(temp) / "api.db", email_backend="smtp", smtp_host="127.0.0.1",
                                 smtp_port=server.port, smtp_security="none", public_url="http://fans.test")
             with TestClient(create_app(settings, clock=FixedClock())) as client:
-                body = {"scenario": {"id": "s", "concept": "Open Air", "price_eur": 35}, "target": 1,
+                body = {"run_id": "fixture-v1", "scenario": {"concept": "Open Air", "price_eur": 35}, "target": 1,
                         "deadline": DEADLINE.isoformat()}
                 draft = client.post("/api/campaigns", json=body).json()
                 slug = client.post(f"/api/campaigns/{draft['id']}/publish").json()["public_slug"]

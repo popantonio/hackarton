@@ -5,11 +5,12 @@
   </section>
 } @else if (campaign(); as c) {
   <article class="card">
-    <p class="eyebrow">Help decide if this event happens</p>
+    <header class="event-cover"><p class="eyebrow">Help decide if this event happens</p>
     <h1>{{ title() }}</h1>
     @if (subtitle(); as s) {
       <p class="subtitle">{{ s }}</p>
     }
+    </header>
 
     <dl class="facts">
       <div>
@@ -24,7 +25,8 @@
 
     <section class="progress" aria-label="Reservation progress">
       <div class="progress-label">
-        <strong>{{ c.verified_count }}</strong> of {{ c.target }} confirmed reservations needed
+        <span><strong>{{ c.verified_count }}</strong> of {{ c.target }} confirmed reservations needed</span>
+        <b>{{ progressPercent() }}%</b>
       </div>
       <div
         class="bar"

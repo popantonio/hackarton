@@ -73,6 +73,18 @@ node --test demo/server.test.mjs
 
 ## Verify the organizer and fan demo end to end
 
+For a live presentation, complete the frontend development build and install
+the backend dependencies below, then run `python present_demo.py` from the
+repository root. Open the organizer URL and sign in with the temporary
+credentials printed in the terminal. Each start uses an empty local inbox
+and reservation database.
+
+Upload both sample CSVs, run a €48 festival scenario and open its report.
+Switch the segment chart between favorable support and willingness to pay,
+then invite the audience to play **Call the crowd**. Each round compares
+their guess with the valid price responses for that group. Approve and
+publish the offer locally to show a fan confirming through the captured inbox.
+
 The Chromium check runs the organizer, the reservations API with local email
 capture, and the development build of the fan pages on loopback. It creates a
 temporary SQLite database for each run. From the repository root, build the

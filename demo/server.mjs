@@ -7,7 +7,15 @@ import { CampaignError, fixtureCampaigns } from './campaigns.mjs';
 import { organizerWorkspaces, serverOptions } from './access.mjs';
 import { renderPage, renderPublicCampaign } from './pages.mjs';
 
-const stylesheet = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
+const resources = [
+  ['/style.css', './style.css', 'text/css; charset=utf-8'],
+  ['/prediction.js', './prediction.js', 'text/javascript; charset=utf-8'],
+  ['/festival/crowd.webp', '../frontend/public/festival/crowd.webp', 'image/webp'],
+  ['/festival/barlow-condensed-latin-700-normal.woff2', '../frontend/public/festival/barlow-condensed-latin-700-normal.woff2', 'font/woff2'],
+  ['/festival/dm-sans-latin-wght-normal.woff2', '../frontend/public/festival/dm-sans-latin-wght-normal.woff2', 'font/woff2'],
+];
+const assets = new Map(resources.map(([url, file, type]) =>
+  [url, { type, body: readFileSync(new URL(file, import.meta.url)) }]));
 const organizerPages = new Set(['/', '/upload', '/scenario', '/report', '/campaign']);
 
 function fixtureActions(workspace) {
@@ -61,8 +69,9 @@ async function applyAction(req, res, workspace) {
 }
 
 function publicPage(path, res, fixtures) {
-  if (path === '/style.css') {
-    return res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' }).end(stylesheet);
+  const asset = assets.get(path);
+  if (asset) {
+    return res.writeHead(200, { 'Content-Type': asset.type }).end(asset.body);
   }
   if (!path.startsWith('/c/')) return res.writeHead(404).end('Page not found');
   const offer = fixtures.publicCampaign(path.slice(3));

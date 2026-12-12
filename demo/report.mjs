@@ -1,4 +1,4 @@
-import { offerName } from './fixtures.mjs';
+import { comparison, overview, prediction } from './dashboard.mjs';
 import { action, card, escape } from './html.mjs';
 
 function percentage(value, numerator, denominator) {
@@ -27,11 +27,10 @@ function segmentCard(segment, price) {
 export function reportScreen({ scenario }) {
   if (scenario.status !== 'completed') return card('Report unavailable', '<p>Complete a scenario to review its results.</p>');
   const { report, offer } = scenario;
-  const summary = card(offerName(offer), `<p>€${offer.price_eur} ticket · ${escape(scenario.upload.name)}</p>
-    <p>${report.overall.support_count} of ${report.overall.persona_count} simulated responses across ${report.segments.length} segments.</p>
-    <p>Fixture runs replay sample answers. Price metrics use only responses with a stated amount.</p>`);
   const segments = report.segments.map((row) => segmentCard(row, offer.price_eur));
-  return summary + segments.join('') + card('Campaign approval',
+  return overview(scenario) + '<div class="explore">' + comparison(report) + prediction(report, offer.price_eur) + '</div>' +
+    '<div class="detail-title"><h2>Inside the segments</h2><p>Fixture runs replay sample answers. Price metrics use only stated amounts.</p></div>' +
+    segments.join('') + card('Campaign approval',
     `<p>Use this scenario and its €${offer.price_eur} asking price for a private campaign.</p>
     ${action(`campaign/draft?run=${scenario.id}`, 'Approve as private draft')}`);
 }

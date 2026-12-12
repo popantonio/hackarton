@@ -38,9 +38,25 @@ def review_offer(page, concept):
     expect(page.get_by_role("heading", name=concept)).to_be_visible()
 
 
+def play_prediction(page):
+    page.get_by_text("At asking price", exact=True).click()
+    expect(page.locator(".bar-series").last).to_be_visible()
+    expect(page.locator(".bar-series").first).to_be_hidden()
+    game = page.locator(".guess")
+    for action in ("Next round", "Next round", "Play again"):
+        game.get_by_role("slider").fill("35")
+        game.get_by_role("button", name="Reveal result").click()
+        expect(game.get_by_role("slider")).to_be_disabled()
+        expect(game.locator(".verdict")).to_contain_text("met the price")
+        game.get_by_role("button", name=action).click()
+    expect(game.locator("[data-score]")).to_have_text("0 pts")
+    expect(game.locator("[data-round]")).to_have_text("Round 1 / 3")
+
+
 def publish_offer(page, workspace, concept):
     page.goto(f"{workspace}/scenario")
     review_offer(page, concept)
+    play_prediction(page)
     page.get_by_role("button", name="Approve as private draft").click()
     expect(page.get_by_text("Private draft", exact=True)).to_be_visible()
     public_link = page.get_by_role("link", name="Open public campaign")

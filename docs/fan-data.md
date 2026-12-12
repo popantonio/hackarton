@@ -1,0 +1,137 @@
+# Fan uploads and synthetic audiences
+
+From the repository root, use Python 3.11 or later. No third-party packages,
+model credentials or database server are needed.
+
+```sh
+python -m fan_data demo --summary
+python -m fan_data demo --seed 42
+python -m unittest discover -s tests -v
+```
+
+The demo reads only the two bundled CSVs, generates a synthetic panel in
+memory and prints JSON. Omit `--summary` to include all 2,000 personas.
+
+## CSV contract
+
+Export one message per row as comma-separated UTF-8 with a header. A UTF-8
+byte order mark is fine. Use double quotes around fields with commas or
+line breaks and double any quotes inside a quoted field.
+
+| Column | Required | Values |
+| --- | --- | --- |
+| `source_type` | Yes | `comment` or `livestream_chat`. A file can mix both. |
+| `text` | Yes | A nonblank fan message. |
+| `timestamp` | No | An ISO 8601 date or date-time. Leave blank or omit the column if unknown. |
+
+```csv
+source_type,text,timestamp
+comment,"Great lineup, can we get a group discount?",2026-06-01T10:00:00Z
+livestream_chat,"They just said ""encore""!",
+```
+
+Use the fictional [comments](../fan_data/samples/comments.csv) and
+[livestream chat](../fan_data/samples/livestream_chat.csv) for the demo.
+They contain 12 and 8 messages respectively. Neither export identifies fans.
+
+The importer trims headers, source types and messages, accepts reordered
+columns, and ignores additional named columns. A missing or unrecognized
+timestamp becomes `null`. It normalizes Unicode and whitespace and removes
+@handles, email addresses, web links and phone-like numbers before analysis
+or storage. This is a heuristic. Avoid uploading names, addresses or other
+personal information.
+
+An upload returns `accepted`, `skipped` and an `errors` array with the starting
+physical line number and reason for each skipped record. Unsupported sources,
+blank or contact-only messages and extra fields are skipped. Invalid UTF-8,
+missing required headers, duplicate headers, broken quoting or zero usable rows
+reject the file. A rejected file has no upload ID. When all rows are skipped,
+the error includes the row report.
+
+## Pilot controls
+
+Use the local CLI on a trusted machine. The following PowerShell example uses
+the fictional samples. For real data, run `grant` only after the organizer
+confirms permission to use that specific upload for audience generation.
+
+```powershell
+$pilot = @('--database', 'fan-data.db', '--workspace', 'festival', '--organizer', 'org-1')
+$a = python -m fan_data @pilot upload fan_data/samples/comments.csv | ConvertFrom-Json
+$b = python -m fan_data @pilot upload fan_data/samples/livestream_chat.csv | ConvertFrom-Json
+python -m fan_data @pilot show $a.upload_id
+python -m fan_data @pilot grant $a.upload_id
+python -m fan_data @pilot grant $b.upload_id
+$run = python -m fan_data @pilot generate $a.upload_id $b.upload_id --seed 42 --summary | ConvertFrom-Json
+python -m fan_data @pilot panel $run.panel_id --summary
+python -m fan_data @pilot delete $a.upload_id
+python -m fan_data @pilot show $a.upload_id
+python -m fan_data @pilot panel $run.panel_id --summary
+python -m fan_data @pilot show $b.upload_id
+```
+
+The two lookups immediately after deletion should return a “not found” error.
+The chat upload remains available. Run `python -m fan_data @pilot delete $b.upload_id`
+to remove it too. Command results are JSON on stdout. Import, permission and
+lookup failures produce JSON on stderr and exit with status 1.
+
+Each upload starts with `permission: null`. A grant records the first
+`granted_by` organizer ID and `granted_at` UTC timestamp. Generation checks
+every ID in the workspace, rejects repeated IDs and requires permission for
+all inputs. SQLite stores only cleaned messages, import reports, permission
+records, panels and their input links. Deleting an upload removes its report,
+permission and messages, and **every complete panel** that used it in one
+transaction. The receipt lists deleted panel IDs and counts of messages and
+personas. Generate again from any remaining permitted uploads. The operation
+covers this database. Source CSVs, backups and separately exported results
+remain under the operator's control.
+
+## Integration and sample weights
+
+For organizer integration, create one `fan_data.store.AudienceStore` per
+request using the authenticated workspace and organizer from the server.
+The local CLI arguments select a workspace for testing and provide no
+authentication. Keep the database private. Never take the workspace or
+organizer identity from the uploaded file or an untrusted request body.
+
+```python
+from fan_data.store import AudienceStore
+
+with AudienceStore("fan-data.db", workspace_id=workspace, organizer_id=actor) as store:
+    report = store.upload(csv_bytes)
+    if organizer_confirmed_permission:
+        store.grant_permission(report["upload_id"])
+        result = store.generate([report["upload_id"]], seed=42)
+        panel = result["panel"]
+```
+
+Use `get_upload`, `get_panel` and `delete_upload` for lookups and removal.
+Display `UploadError.report` when present. Handle missing or inaccessible
+IDs as `NotFoundError` and absent permission as `PermissionError`.
+Pilot results wrap `panel` with a storage-specific `panel_id` and sorted
+`upload_ids`. Send only the synthetic panel to the simulation workstream.
+
+The panel reports `seed`, `sample_size`, `source_counts`, `weight_basis`,
+`persona_count`, `segments` and `personas`. Each accepted message contributes
+once. English keyword rules assign its first matching focus in the order
+value, access, lineup and experience. Unmatched text goes to general.
+Each segment profile counts observed pairs of focus and expression
+(question, exclamation or statement). The sampler draws those pairs with
+replacement in proportion to their counts. No fan text enters the panel.
+
+| Demo segment ID | Comments | Chat | Message weight | Synthetic personas |
+| --- | ---: | ---: | ---: | ---: |
+| `access` | 3 | 1 | 20% | 400 |
+| `experience` | 2 | 2 | 20% | 400 |
+| `general` | 1 | 1 | 10% | 200 |
+| `lineup` | 3 | 3 | 30% | 600 |
+| `value` | 3 | 1 | 20% | 400 |
+
+For each `segment_id`, `weight` is `message_count / sample_size`.
+It represents the observed mix of accepted comments and chat messages.
+Repeated messages count separately, so these proportions cannot estimate
+unique fans or market share. The largest fractional remainders receive any
+remaining persona slots, breaking ties by segment ID. Each persona carries a
+synthetic `persona_id`, its `segment_id` and a sampled `attributes` object.
+Equivalent profiles and the same integer seed reproduce the same ordered
+panel, independent of input order or database IDs. Key simulation responses
+by run and persona since persona IDs can recur across runs.

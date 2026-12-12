@@ -1,0 +1,9 @@
+{
+  "source": "Laura-Sophie Rolf (2022), Hochschule Mittweida, section 4.3, figures 7 and 8 and table 2",
+  "url": "https://monami.hs-mittweida.de/frontdoor/deliver/index/docId/13495/file/BA_50456_Laura-Sophie-Rolf_geschwaerzt.pdf#page=42",
+  "limitations": "The same 93 concert attendees answered both questions. Rounded spending bands give approximate shares at the EUR 56 boundary. No individual prices, direct support votes or actual purchases were observed here. The convenience sample and pandemic setting limit generalization.",
+  "results": [
+    {"scenario": {"concept": "In-person concert", "price_eur": 56}, "price_count": 93, "at_or_above_pct": 69},
+    {"scenario": {"concept": "Livestream concert", "price_eur": 56}, "price_count": 93, "at_or_above_pct": 1}
+  ]
+}

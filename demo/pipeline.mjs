@@ -1,11 +1,7 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
-export const pipelineRoot = existsSync(resolve(root, 'simulation/contracts.py'))
-  ? root : resolve(root, '../hackarton-contracts');
+export const pipelineRoot = fileURLToPath(new URL('../', import.meta.url));
 const python = process.platform === 'win32' ? 'python' : 'python3';
 const worker = fileURLToPath(new URL('./fixture_worker.py', import.meta.url));
 const args = (operation) => ['-B', '-X', 'utf8', worker, operation];
@@ -15,9 +11,6 @@ const options = {
 };
 
 export function seedDemo() {
-  if (!existsSync(resolve(pipelineRoot, 'simulation/fixtures/demo.json'))) {
-    throw new Error('Shared fixtures are missing. Follow the organizer demo checkout instructions in README.md.');
-  }
   return JSON.parse(execFileSync(python, args('seed'), options));
 }
 

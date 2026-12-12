@@ -1,4 +1,7 @@
 .site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: 1rem 1.5rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
@@ -8,6 +11,11 @@
   color: var(--text);
   font-weight: 700;
   text-decoration: none;
+}
+
+.dev-link {
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .page {

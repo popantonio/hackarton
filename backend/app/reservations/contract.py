@@ -139,3 +139,15 @@ class ReservationAccepted(BaseModel):
     reveal whether an address has already reserved."""
 
     message: str
+
+
+class VerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=10, max_length=200)
+
+
+class VerifyResult(BaseModel):
+    slug: str = Field(description="The campaign's public slug, for linking back to its page.")
+    already_confirmed: bool
+    message: str

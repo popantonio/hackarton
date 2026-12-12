@@ -103,6 +103,8 @@ To try the public campaign page, publish a demo campaign from `backend/` and ope
 .venv/Scripts/python -m app.reservations.demo
 ```
 
+Reserve with any email address, then open **Dev inbox** in the page header. It shows the verification email the backend captured instead of sending. Open its link and confirm, and the campaign page shows one more verified reservation.
+
 ## Import the Beads backlog
 
 Install the [Beads CLI](https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md) (`bd`) and clone the private repo. The commands below were tested with Beads 1.0.2 and use the [checked-in backlog](.beads/issues.jsonl).

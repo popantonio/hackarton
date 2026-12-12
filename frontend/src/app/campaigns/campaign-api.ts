@@ -19,6 +19,22 @@ export interface ReservationAccepted {
   message: string;
 }
 
+export interface VerifyResult {
+  slug: string;
+  already_confirmed: boolean;
+  message: string;
+}
+
+/** An email captured by the backend's local email capture (dev only). */
+export interface CapturedEmail {
+  id: string;
+  to: string;
+  subject: string;
+  body: string;
+  link: string | null;
+  sent_at: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CampaignApi {
   private readonly http = inject(HttpClient);
@@ -32,5 +48,13 @@ export class CampaignApi {
       `/api/public/campaigns/${encodeURIComponent(slug)}/reservations`,
       { email },
     );
+  }
+
+  verify(token: string): Observable<VerifyResult> {
+    return this.http.post<VerifyResult>('/api/public/reservations/verify', { token });
+  }
+
+  outbox(): Observable<CapturedEmail[]> {
+    return this.http.get<CapturedEmail[]>('/api/dev/outbox');
   }
 }

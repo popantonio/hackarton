@@ -81,6 +81,7 @@ Anyone with a published campaign's link can use these endpoints. Drafts are neve
 | --- | --- | --- |
 | `GET /api/public/campaigns/{slug}` | | The public view below, or `404` |
 | `POST /api/public/campaigns/{slug}/reservations` | `{ "email": "ana@example.com" }` | `202` with a message asking the fan to confirm by email. `409` once the campaign has closed. `422` for an invalid address. |
+| `POST /api/public/reservations/verify` | `{ "token": "..." }` | `200` with `{ "slug", "already_confirmed", "message" }`. `404` for an unknown or replaced link, `409` if the campaign closed first, `410` for an expired link. |
 
 The public view contains only what fans need. It has no campaign ID, workspace or scenario ID.
 
@@ -101,5 +102,17 @@ The public view contains only what fans need. It has no campaign ID, workspace o
 `verified_count` is the live count of verified reservations, and the final count once the campaign has an outcome.
 
 A reservation request never costs anything and counts only after the fan confirms their email. One inbox reserves once per campaign. Addresses are compared without case and `+tags`, and Gmail addresses also without dots. A repeated request gets the same `202` answer, so the endpoint never reveals whether an address has already reserved.
+
+## Verification
+
+1. A reservation request emails a confirmation link, `{HACKARTON_PUBLIC_URL}/verify?token=...`, to the address as the fan typed it.
+2. The link opens a page where the fan presses **Confirm my reservation**. Confirming on page load would let email scanners that open links confirm reservations nobody asked for.
+3. Confirming sets the reservation's verification time once. Repeated or concurrent confirmations return `already_confirmed: true` and never count twice.
+
+Other rules:
+
+- **Links:** a link works for `HACKARTON_VERIFICATION_TTL_HOURS` hours (48 by default) and only while the campaign is open. Only a hash of the token is stored. A new request replaces the previous link, and a request after confirming sends nothing.
+- **The cutoff:** confirming re-reads the campaign inside the same write lock that finalization uses. A confirmation at or after the deadline, or one that reaches the database after the outcome was recorded, is refused and never counts.
+- **Local email capture:** with `HACKARTON_EMAIL_BACKEND=capture` (the default), emails are stored in the database instead of being sent. `GET /api/dev/outbox` lists them, and the Angular **Dev inbox** at `/dev/inbox` shows them with their links, so a demo fan can complete the flow without an email provider. The endpoint returns `404` with any other email backend.
 
 The full interactive API reference is at <http://127.0.0.1:8000/docs> while the backend is running.

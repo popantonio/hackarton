@@ -1,5 +1,8 @@
 <header class="site-header">
   <a routerLink="/" class="brand">Hackarton</a>
+  @if (devMode) {
+    <a routerLink="/dev/inbox" class="dev-link">Dev inbox</a>
+  }
 </header>
 <main class="page">
   <router-outlet />

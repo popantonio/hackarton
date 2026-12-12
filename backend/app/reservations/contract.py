@@ -1,0 +1,97 @@
+"""The shared campaign contract: JSON shapes used by the organizer flow and
+the public reservation pages. See docs/campaign-contract.md."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, PlainSerializer, model_validator
+
+from .lifecycle import Campaign, Scenario, Status
+
+# Prices travel as JSON numbers (48 or 48.5) and are kept as Decimal inside.
+PriceEur = Annotated[
+    Decimal,
+    Field(gt=0, max_digits=8, decimal_places=2),
+    PlainSerializer(float, return_type=float, when_used="json"),
+]
+
+
+def _utc(moment: datetime) -> datetime:
+    return moment.astimezone(timezone.utc)
+
+
+class ScenarioSnapshot(BaseModel):
+    """The approved scenario as copied into a campaign draft."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=200)
+    headliner: str | None = Field(default=None, max_length=200)
+    concept: str | None = Field(default=None, max_length=500)
+    price_eur: PriceEur
+
+    @model_validator(mode="after")
+    def _needs_headliner_or_concept(self) -> ScenarioSnapshot:
+        if not (self.headliner or "").strip() and not (self.concept or "").strip():
+            raise ValueError("Provide a headliner, an event concept, or both.")
+        return self
+
+    def to_domain(self) -> Scenario:
+        return Scenario(id=self.id, headliner=self.headliner, concept=self.concept, price_eur=self.price_eur)
+
+    @classmethod
+    def from_domain(cls, scenario: Scenario) -> ScenarioSnapshot:
+        return cls(id=scenario.id, headliner=scenario.headliner, concept=scenario.concept, price_eur=scenario.price_eur)
+
+
+class DraftRequest(BaseModel):
+    """Organizer approval of a completed scenario."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    scenario: ScenarioSnapshot
+    target: int = Field(ge=1, le=1_000_000, description="Verified reservations needed to confirm the event.")
+    deadline: AwareDatetime = Field(description="Reservations must be verified before this moment.")
+
+
+class Outcome(BaseModel):
+    """Set once, at the deadline, and never changed afterwards."""
+
+    verified_count: int
+    finalized_at: datetime
+
+
+class CampaignView(BaseModel):
+    """What the organizer sees for a campaign in their workspace."""
+
+    id: str
+    status: Status
+    scenario: ScenarioSnapshot
+    price_eur: PriceEur
+    target: int
+    deadline: datetime
+    created_at: datetime
+    published_at: datetime | None
+    public_slug: str | None = Field(description="Set when published; the public page lives at /c/{public_slug}.")
+    outcome: Outcome | None
+
+    @classmethod
+    def from_domain(cls, campaign: Campaign) -> CampaignView:
+        outcome = None
+        if campaign.finalized_at is not None:
+            outcome = Outcome(verified_count=campaign.verified_count, finalized_at=_utc(campaign.finalized_at))
+        return cls(
+            id=campaign.id,
+            status=campaign.status,
+            scenario=ScenarioSnapshot.from_domain(campaign.scenario),
+            price_eur=campaign.price_eur,
+            target=campaign.target,
+            deadline=_utc(campaign.deadline),
+            created_at=_utc(campaign.created_at),
+            published_at=_utc(campaign.published_at) if campaign.published_at else None,
+            public_slug=campaign.public_slug,
+            outcome=outcome,
+        )

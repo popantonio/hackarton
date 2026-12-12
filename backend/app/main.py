@@ -1,0 +1,25 @@
+"""FastAPI application. Run from backend/: uvicorn app.main:app --reload"""
+
+from __future__ import annotations
+
+from fastapi import FastAPI
+
+from .deps import Clock, utc_now
+from .reservations.api import router as campaigns_router
+from .settings import Settings
+
+
+def create_app(settings: Settings | None = None, *, clock: Clock = utc_now) -> FastAPI:
+    app = FastAPI(title="Hackarton API")
+    app.state.settings = settings or Settings.from_env()
+    app.state.clock = clock
+
+    @app.get("/api/health", tags=["health"])
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    app.include_router(campaigns_router)
+    return app
+
+
+app = create_app()

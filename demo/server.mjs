@@ -19,7 +19,7 @@ const assets = new Map(resources.map(([url, file, type]) =>
 const organizerPages = new Set(['/', '/upload', '/scenario', '/report', '/campaign']);
 
 function fixtureActions(workspace) {
-  const { upload, scenario, campaign, samples } = workspace.read();
+  const { upload, scenario, campaign, samples, festivals } = workspace.read();
   const actions = new Map([
     ['/upload/file', { run: (req) => uploadFile(req, workspace) }],
     ['/scenario/run', { query: `upload=${upload.id}`, run: (req) => submitScenario(req, workspace, upload.id) }],
@@ -31,6 +31,9 @@ function fixtureActions(workspace) {
   }
   for (const sample of samples) {
     actions.set(`/upload/${sample.id}`, { run: () => workspace.loadUpload(sample) });
+  }
+  for (const festival of festivals) {
+    actions.set(`/upload/festival-${festival.id}`, { run: () => workspace.selectProfile(festival.id) });
   }
   for (const concept of concepts) {
     actions.set(`/scenario/${concept.id}`, {

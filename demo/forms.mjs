@@ -49,7 +49,7 @@ export class AnnouncementCheck extends FormError {
 
 export async function uploadFile(req, workspace) {
   const files = selectedCsvFiles(await readForm(req, formLimit));
-  const { report, panel } = await importCsv(files);
+  const { report, panel } = await importCsv(files, workspace.read().profile.id);
   if (report.error) throw new FormError(report.error, 422, { report: report.accepted != null ? report : undefined });
   workspace.loadUpload({ id: randomUUID(), name: files.map((file) => file.name).join(' + '), report, panel });
 }
@@ -69,10 +69,10 @@ function priceFrom(price, details) {
   return priceEur;
 }
 
-async function announcedOffer(form, values, details, announce) {
+async function announcedOffer(form, values, details, announce, profile) {
   const { headliner, concept, announcement } = values;
   if (announcement.length > 2000) throw new FormError('Shorten the announcement to 2,000 characters.', 422, details);
-  const result = await announce({ text: announcement, headliner, concept, price_eur: priceFrom(values.price, details) });
+  const result = await announce({ text: announcement, headliner, concept, price_eur: priceFrom(values.price, details), profile });
   details.understood = result.understood;
   if (form.get('intent') === 'check') throw new AnnouncementCheck(details);
   if (result.error) throw new FormError(result.error, 422, details);
@@ -88,7 +88,7 @@ export async function submitScenario(req, workspace, expectedUpload, announce = 
   const details = { values };
   let offer;
   if (values.announcement) {
-    offer = await announcedOffer(form, values, details, announce);
+    offer = await announcedOffer(form, values, details, announce, workspace.read().profile.id);
   } else {
     if (form.get('intent') === 'check') throw new FormError('Paste an announcement draft to check it.', 422, details);
     if (!values.headliner && !values.concept) throw new FormError('Enter an announcement, a headliner, an event concept, or a mix.', 422, details);

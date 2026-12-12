@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fan_data.importer import UploadError, import_csv
 from fan_data.panel import build_panel
+from fan_data.profiles import load_profile, load_profiles
 from simulation import Scenario, SimulationRun
 from simulation import announcement
 from simulation.demo import FixtureProvider
@@ -19,7 +20,12 @@ def diagnostics(errors, filename):
     return [dict(row, filename=filename) for row in errors[:20]]
 
 
-def import_audience(files):
+def festival(profile_id):
+    """The chosen festival profile, or None to use every bundled profile."""
+    return load_profile(profile_id) if profile_id else None
+
+
+def import_audience(files, profile_id=None):
     messages = []
     errors = []
     skipped = 0
@@ -34,8 +40,9 @@ def import_audience(files):
         skipped += len(result.errors)
         errors.extend(diagnostics(result.errors, filename))
     report = {"accepted": len(messages), "skipped": skipped, "errors": errors[:20]}
+    profile = festival(profile_id)
     try:
-        panel = build_panel(messages, seed=42)
+        panel = build_panel(messages, seed=42, profiles=[profile] if profile else None)
     except UploadError as error:
         return {"report": dict(report, error=str(error))}
     return {"report": report, "panel": panel}
@@ -55,19 +62,20 @@ def panel_answers(panel, examples, run_id):
     ]
 
 
-def provider(panel, fixture, run_id, replay):
+def provider(panel, fixture, run_id, replay, profile=None):
     """Answer with choice-v2. The seeded example and HACKARTON_SIMULATION=fixture replay fixed answers."""
     if replay or os.environ.get("HACKARTON_SIMULATION") == "fixture":
         return FixtureProvider(panel_answers(panel, fixture["responses"], run_id))
-    return ChoiceModelV2()
+    return ChoiceModelV2(profile)
 
 
 def simulate(request, replay=False):
     fixture = json.loads(Path("simulation/fixtures/demo.json").read_text(encoding="utf-8"))
     run_id = request["id"]
     panel = request.get("panel", fixture["panel"])
+    profile = festival(request.get("profile"))
     return SimulationRun(panel, Scenario(**request["offer"]),
-                         provider(panel, fixture, run_id, replay), run_id=run_id).execute()
+                         provider(panel, fixture, run_id, replay, profile), run_id=run_id).execute()
 
 
 def sample(filename):
@@ -89,9 +97,11 @@ def announce():
     """Parse a draft announcement and build its offer, or explain what is missing."""
     request = json.load(sys.stdin)
     text = request.get("text") or ""
-    result = {"understood": announcement.parse(text), "offer": None, "error": None}
+    profile = festival(request.get("profile"))
+    profiles = [profile] if profile else None
+    result = {"understood": announcement.parse(text, profiles), "offer": None, "error": None}
     try:
-        offer = announcement.offer(text, price_eur=request.get("price_eur"),
+        offer = announcement.offer(text, price_eur=request.get("price_eur"), profiles=profiles,
                                    headliner=request.get("headliner"), concept=request.get("concept"))
         Scenario(**offer)
         result["offer"] = offer
@@ -101,10 +111,17 @@ def announce():
 
 
 def upload():
-    files = json.load(sys.stdin)
-    return import_audience((file["name"], base64.b64decode(file["data"])) for file in files)
+    request = json.load(sys.stdin)
+    files = request["files"] if isinstance(request, dict) else request
+    profile_id = request.get("profile") if isinstance(request, dict) else None
+    return import_audience(((file["name"], base64.b64decode(file["data"])) for file in files), profile_id)
+
+
+def profiles():
+    return [{"id": p["id"], "name": p["name"], "location": p["location"], "dates": p["dates"]}
+            for p in load_profiles()]
 
 
 if __name__ == "__main__":
-    operations = {"seed": seed, "upload": upload, "announce": announce, "scenario": lambda: simulate(json.load(sys.stdin))}
+    operations = {"seed": seed, "upload": upload, "announce": announce, "profiles": profiles, "scenario": lambda: simulate(json.load(sys.stdin))}
     print(json.dumps(operations[sys.argv[1]]()))

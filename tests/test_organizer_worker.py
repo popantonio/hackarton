@@ -41,6 +41,19 @@ class OrganizerWorkerTests(unittest.TestCase):
         named = lineup(self.run_offer(headliner="Night Tram", concept="Open-air summer show", price_eur=60))
         self.assertGreater(named["median_wtp_eur"], without["median_wtp_eur"])
 
+    def test_the_chosen_festival_sets_the_starting_budget_and_artist_list(self):
+        def median(profile):
+            return simulate({"id": "run-test", "offer": {"concept": "Summer weekend", "price_eur": 80},
+                             "panel": self.panel, "profile": profile})["overall"]["median_wtp_eur"]
+
+        self.assertGreater(median("beach-please-2026"), median("nibiru-nebula-x-2026"))
+        beach = import_audience([("fans.csv", "source_type,text\ncomment,Future la mare!\n".encode())],
+                                "beach-please-2026")["panel"]
+        nebula = import_audience([("fans.csv", "source_type,text\ncomment,Future la mare!\n".encode())],
+                                 "nibiru-nebula-x-2026")["panel"]
+        self.assertEqual(beach["personas"][0]["traits"]["mentioned_artists"], ["Future"])
+        self.assertEqual(nebula["personas"][0]["traits"]["mentioned_artists"], [])
+
     def test_the_fixture_still_replays_fixed_answers_on_request(self):
         with mock.patch.dict(os.environ, {"HACKARTON_SIMULATION": "fixture"}):
             low = self.run_offer(concept="Open-air summer show", price_eur=30)

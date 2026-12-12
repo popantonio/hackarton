@@ -423,3 +423,34 @@ test('an announcement is checked before running and its campaign receives only t
   assert.equal((await app.submit(formAction(report, '/campaign/draft'))).status, 303);
   assert.deepEqual(requests[0].scenario, { headliner: 'Future', concept: null, price_eur: 224.87 });
 });
+
+test('choosing a festival shows it everywhere, keeps its own upload and run, and reaches the simulation', async (t) => {
+  const calls = [];
+  const execute = async (id, offer, panel, profile) => {
+    calls.push(profile);
+    return { status: 'completed', scenario: offer, accounting: { accepted: 1 }, overall: { persona_count: 1 } };
+  };
+  const app = await startDemo(t, { execute });
+  let page = await readPage(app, '/upload');
+  assert.match(page, /Fieldwork Festival \/ Beach, Please! 2026/);
+  assert.match(page, /<strong>Nebula X at Nibiru 2026<\/strong>/);
+  const csv = await readFile(resolve(pipelineRoot, 'fan_data/samples/livestream_chat.csv'));
+  assert.equal((await upload(app, csv, 'beach-chat.csv')).status, 303);
+  assert.match(await readPage(app, '/upload'), /<h3>beach-chat.csv<\/h3>/);
+
+  page = await followAction(app, await readPage(app, '/upload'), '/upload/festival-nibiru-nebula-x-2026', '/upload');
+  assert.match(page, /Fieldwork Festival \/ Nebula X at Nibiru 2026/);
+  assert.doesNotMatch(page, /beach-chat.csv/);
+  for (const screen of ['/scenario', '/report', '/campaign']) {
+    assert.match(await readPage(app, screen), /Nebula X at Nibiru 2026/);
+  }
+  const scenario = await readPage(app, '/scenario');
+  assert.match(scenario, /Artists from Nebula X at Nibiru 2026/);
+  const action = formAction(scenario, '/scenario/run');
+  assert.equal((await app.submit(action, new URLSearchParams({ concept: 'Techno sunrise', price_eur: '70' }))).status, 303);
+  assert.deepEqual(calls, ['nibiru-nebula-x-2026']);
+
+  page = await followAction(app, page, '/upload/festival-beach-please-2026', '/upload');
+  assert.match(page, /<h3>beach-chat.csv<\/h3>/);
+  assert.doesNotMatch(await readPage(app, '/scenario'), /Techno sunrise/);
+});

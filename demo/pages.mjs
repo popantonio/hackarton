@@ -24,10 +24,20 @@ function feedback({ error }) {
   return error ? `<p class="error" role="alert">${escape(error)}</p>` : '';
 }
 
-function uploadScreen({ upload, samples }, problem) {
+function festivalCard({ profile, festivals }) {
+  const items = festivals.map((item) => {
+    const when = `${item.location} · ${item.dates.start} to ${item.dates.end}`;
+    return item.id === profile.id
+      ? `<li class="choice current"><div><strong>${escape(item.name)}</strong><small>${escape(when)}</small></div><span class="status">Selected</span></li>`
+      : choice(item.name, when, `upload/festival-${item.id}`, 'Choose');
+  });
+  return card('Festival', `<p>Uploads, artist matching, announcements and model prices use the selected festival profile. Each festival keeps its own upload and latest run.</p>${choices(items)}`);
+}
+
+function uploadScreen({ upload, samples, profile, festivals }, problem) {
   const options = samples.map((item) => choice(item.name, item.sourceType,
     `upload/${item.id}`, `Load ${item.name.toLowerCase()}`));
-  return card('Upload audience data', `<form class="entry" action="/upload/file" method="post" enctype="multipart/form-data">
+  return festivalCard({ profile, festivals }) + card('Upload audience data', `<form class="entry" action="/upload/file" method="post" enctype="multipart/form-data">
       <label>Comments or livestream chat CSVs<input name="csv" type="file" accept=".csv,text/csv" multiple required></label>
       <small>Choose one or two UTF-8 CSV files, up to 1 MiB each. Accepted rows from each file contribute to the panel. Include source_type and text. Timestamp is optional.</small>
       <button>Upload CSV</button></form>${feedback(problem)}${problem.report ? importSummary(problem.report) : ''}
@@ -56,14 +66,14 @@ function understoodSummary(understood) {
     <small>Fields you fill in below override what the announcement says.</small></section>`;
 }
 
-function scenarioScreen({ upload, scenario }, problem) {
+function scenarioScreen({ upload, scenario, profile }, problem) {
   const values = problem.values ?? {};
   const options = concepts.map((item) => choice(item.name, `€${item.priceEur} ticket`,
     `scenario/${item.id}?upload=${upload.id}`, `Run ${item.name}`));
   return card('Test a scenario', `<p>Active upload · ${escape(upload.name)}</p>
     <form class="entry" action="/scenario/run?upload=${upload.id}" method="post">
     <label>Announcement draft<textarea name="announcement" rows="5" maxlength="2000" placeholder="Paste the post you plan to publish, in Romanian or English">${escape(values.announcement ?? '')}</textarea></label>
-    <small>Optional. Artists from the festival profiles and prices in lei or EUR are picked up automatically.</small>
+    <small>Optional. Artists from ${escape(profile.name)} and prices in lei or EUR are picked up automatically.</small>
     ${understoodSummary(problem.understood)}
     <label>Headliner<input name="headliner" value="${escape(values.headliner ?? '')}"></label>
     <label>Event concept<input name="concept" value="${escape(values.concept ?? '')}"></label>
@@ -116,7 +126,7 @@ export function renderPage(screen, state, problem = {}) {
 <title>${screens[screen]} · ${escape(state.workspaceName)} · AI, Please!</title><link rel="stylesheet" href="/style.css"></head>
 <body><header class="mast"><div class="mast-inner"><div class="brand"><i class="brand-mark" aria-hidden="true">≋</i>AI, Please!</div>
 <span class="mast-label">Organizer workspace</span><span class="local"><i></i>Local demo</span></div></header>
-<main><nav aria-label="Workspace">${nav}</nav><div class="page-title"><div><p class="workspace">${escape(state.workspaceName)} / Workspace</p><h1>${screens[screen]}</h1></div>
+<main><nav aria-label="Workspace">${nav}</nav><div class="page-title"><div><p class="workspace">${escape(state.workspaceName)} / ${escape(state.profile.name)}</p><h1>${screens[screen]}</h1></div>
 ${screen === 'report' ? '<a class="quiet-action" href="/scenario">New scenario <span aria-hidden="true">↗</span></a>' : ''}</div>
 ${screen === 'campaign' ? feedback(problem) : ''}<div class="panels ${screen}">${renderScreen[screen](state, problem)}</div></main><script defer src="/prediction.js"></script></body></html>`;
 }

@@ -17,8 +17,8 @@ router = APIRouter(prefix="/api/campaigns", tags=["campaigns"])
 
 
 def get_store(
-    db: Annotated[sqlite3.Connection, Depends(get_db)],
     workspace_id: Annotated[str, Depends(get_workspace_id)],
+    db: Annotated[sqlite3.Connection, Depends(get_db)],
 ) -> CampaignStore:
     return CampaignStore(db, workspace_id=workspace_id)
 

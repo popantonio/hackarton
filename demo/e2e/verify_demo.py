@@ -1,5 +1,7 @@
 """Exercise the organizer and fan pages with Chromium, fixture answers and captured email."""
 
+import sqlite3
+from contextlib import closing
 from datetime import timedelta
 from time import monotonic
 from urllib.parse import urlsplit
@@ -104,13 +106,35 @@ def check_outcome(page, campaign, count, text):
     expect(page.get_by_role("status")).to_contain_text(text)
 
 
+def organizer_page(browser, workspace, name, accounts):
+    return browser.new_page(locale="en-US", timezone_id="UTC", http_credentials={
+        "origin": workspace, "username": name, "password": accounts[name]["password"],
+    })
+
+
+def check_second_workspace(browser, workspace, accounts, database):
+    page = organizer_page(browser, workspace, "winter", accounts)
+    page.goto(f"{workspace}/campaign")
+    expect(page.get_by_text("No campaign yet")).to_be_visible()
+    page.goto(f"{workspace}/report")
+    expect(page.get_by_role("heading", name="Open Air Sessions")).to_be_visible()
+    page.get_by_role("button", name="Approve as private draft").click()
+    expect(page.get_by_text("Private draft", exact=True)).to_be_visible()
+    with closing(sqlite3.connect(database)) as db:
+        rows = db.execute("SELECT workspace_id, status FROM campaigns ORDER BY workspace_id").fetchall()
+    assert rows == [("summer", "published"), ("summer", "published"), ("winter", "draft")], rows
+    page.close()
+
+
 def run_demo():
-    with services() as (workspace, clock, database), sync_playwright() as playwright:
+    with services() as (workspace, clock, database, accounts), sync_playwright() as playwright:
         browser = playwright.chromium.launch()
+        organizer = organizer_page(browser, workspace, "summer", accounts)
+        upload_samples(organizer, workspace)
+        full = publish_offer(organizer, workspace, "Summer Sessions")
+        short = publish_offer(organizer, workspace, "Autumn Sessions")
+        check_second_workspace(browser, workspace, accounts, database)
         page = browser.new_page(locale="en-US", timezone_id="UTC")
-        upload_samples(page, workspace)
-        full = publish_offer(page, workspace, "Summer Sessions")
-        short = publish_offer(page, workspace, "Autumn Sessions")
         for campaign in (full, short):
             seed_verified(database, urlsplit(campaign).path.rsplit("/", 1)[1], 119)
         clock.now = DEADLINE - timedelta(minutes=1)

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { CampaignError, fixtureCampaigns } from './campaigns.mjs';
+import { CampaignError } from './campaigns.mjs';
 import { seedDemo, simulate } from './pipeline.mjs';
 
 export const concepts = [
@@ -13,18 +13,16 @@ export function offerName({ headliner, concept }) {
 
 let seed;
 
-export function createWorkspace(now = () => new Date(), execute = simulate, campaigns) {
-  const clock = now instanceof Date ? () => now : now;
-  const service = campaigns ?? fixtureCampaigns(clock);
+export function createWorkspace({ id, clock, execute = simulate, campaigns }) {
   seed ??= seedDemo();
   const samples = [
     { id: 'comments', name: 'Festival comments', sourceType: 'comment', ...seed.comments },
     { id: 'chat', name: 'Livestream chat', sourceType: 'livestream_chat', ...seed.chat },
   ];
   let upload = samples[0];
+  const report = { ...seed.report, run_id: randomUUID() };
   let scenario = {
-    id: seed.report.run_id, offer: seed.report.scenario, upload,
-    status: seed.report.status, report: seed.report,
+    id: report.run_id, offer: report.scenario, upload, status: report.status, report,
   };
   let campaign = null;
   let emailPreview = null;
@@ -47,7 +45,7 @@ export function createWorkspace(now = () => new Date(), execute = simulate, camp
     const deadline = new Date(clock());
     deadline.setUTCDate(deadline.getUTCDate() + 7);
     const request = { run_id: approved.id, scenario: approved.report.scenario, target: 120, deadline: deadline.toISOString() };
-    await save(async () => ({ ...await service.createDraft(request), uploadName: approved.upload.name }));
+    await save(async () => ({ ...await campaigns.createDraft(request), uploadName: approved.upload.name }));
     emailPreview = null;
   }
 
@@ -55,7 +53,7 @@ export function createWorkspace(now = () => new Date(), execute = simulate, camp
     if (!campaign) throw new CampaignError('Approve a completed scenario first.');
     if (campaign.status !== 'draft') return;
     const draft = campaign;
-    await save(async () => ({ ...await service.publish(draft), uploadName: draft.uploadName }));
+    await save(async () => ({ ...await campaigns.publish(draft), uploadName: draft.uploadName }));
   }
 
   function runScenario(offer) {
@@ -69,8 +67,8 @@ export function createWorkspace(now = () => new Date(), execute = simulate, camp
 
   return {
     runScenario, approveDraft, publish,
-    publicCampaign: (slug) => service.publicCampaign?.(slug),
-    read: () => ({ samples, upload, scenario, campaign, emailPreview, publicLink: service.publicLink }),
+    read: () => ({ workspaceName: id === 'demo' ? 'Fieldwork Festival' : id,
+      samples, upload, scenario, campaign, emailPreview, publicLink: campaigns.publicLink }),
     loadUpload(sample) {
       upload = sample;
     },

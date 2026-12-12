@@ -14,6 +14,11 @@ from app.reservations.store import SCHEMA
 
 START = datetime(2026, 12, 12, 10, 0, tzinfo=timezone.utc)
 DEADLINE = START + timedelta(days=7)
+CAMPAIGN_KEYS = {"demo": "a" * 32, "other": "b" * 32}
+
+
+def campaign_headers(workspace="demo"):
+    return {"Authorization": f"Bearer {CAMPAIGN_KEYS[workspace]}"}
 
 
 class FixedClock:

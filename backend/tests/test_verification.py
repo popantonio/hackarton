@@ -16,7 +16,7 @@ from app.main import create_app
 from app.reservations import store, verification
 from app.settings import Settings
 
-from .helpers import DEADLINE, START, FixedClock
+from .helpers import CAMPAIGN_KEYS, DEADLINE, START, FixedClock, campaign_headers
 
 
 class VerificationTests(unittest.TestCase):
@@ -24,15 +24,15 @@ class VerificationTests(unittest.TestCase):
         temp = self.enterContext(tempfile.TemporaryDirectory())
         self.database = Path(temp) / "api.db"
         self.clock = FixedClock()
-        self.settings = Settings(database=self.database, workspace_id="demo", public_url="http://fans.test")
+        self.settings = Settings(database=self.database, campaign_keys=CAMPAIGN_KEYS, public_url="http://fans.test")
         self.client = self.enterContext(TestClient(create_app(self.settings, clock=self.clock)))
         self.slug = self.publish(target=2)
 
     def publish(self, target):
         body = {"run_id": "fixture-v1", "scenario": {"concept": "Open Air", "price_eur": 35}, "target": target,
                 "deadline": DEADLINE.isoformat()}
-        draft = self.client.post("/api/campaigns", json=body).json()
-        return self.client.post(f"/api/campaigns/{draft['id']}/publish").json()["public_slug"]
+        draft = self.client.post("/api/campaigns", json=body, headers=campaign_headers()).json()
+        return self.client.post(f"/api/campaigns/{draft['id']}/publish", headers=campaign_headers()).json()["public_slug"]
 
     def reserve(self, email):
         response = self.client.post(f"/api/public/campaigns/{self.slug}/reservations", json={"email": email})
@@ -176,7 +176,7 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(self.count(), 1)
 
     def test_concurrent_requests_for_one_inbox_create_one_reservation(self):
-        campaign_id = self.client.get("/api/campaigns").json()[0]["id"]
+        campaign_id = self.client.get("/api/campaigns", headers=campaign_headers()).json()[0]["id"]
         barrier = Barrier(8)
 
         def request(index):

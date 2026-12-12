@@ -64,7 +64,11 @@ Times are ISO 8601 in UTC. Prices are JSON numbers in EUR with at most two decim
 
 To approve a run, pass the simulation report's `run_id` and `scenario` (see [the simulation guide](simulation.md)) together with a target and a deadline. Only completed runs are eligible for approval. The organizer flow checks that before creating the draft, because this API does not store simulation runs.
 
-The workspace always comes from the server, never from the request. Until the organizer epic adds sign-in, it comes from the `HACKARTON_WORKSPACE` setting, which defaults to `demo`. A campaign from another workspace returns 404, the same as a missing one.
+The organizer server authenticates the browser and selects the workspace's service
+key. It calls these endpoints with `Authorization: Bearer <key>`. The API resolves
+the workspace from its configured keys. Missing or invalid credentials return
+`401`. Reading or publishing a campaign outside that workspace returns `404`.
+Published campaign links open anonymously. See [organizer access setup](../README.md#configure-organizer-access).
 
 | Method and path | Body | Result |
 | --- | --- | --- |

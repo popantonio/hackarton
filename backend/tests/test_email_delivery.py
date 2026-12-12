@@ -14,7 +14,7 @@ from app.main import create_app
 from app.settings import RateLimit, Settings, SettingsError
 
 from .fake_smtp import FakeSmtpServer
-from .helpers import DEADLINE, START, FixedClock
+from .helpers import CAMPAIGN_KEYS, DEADLINE, START, FixedClock, campaign_headers
 
 
 class FailingMailer:
@@ -35,13 +35,13 @@ class ApiTestCase(unittest.TestCase):
         temp = self.enterContext(tempfile.TemporaryDirectory())
         self.clock = FixedClock()
         self.settings = Settings(database=Path(temp) / "api.db", public_url="http://fans.test",
-                                 **self.settings_overrides)
+                                 campaign_keys=CAMPAIGN_KEYS, **self.settings_overrides)
         self.app = create_app(self.settings, clock=self.clock)
         self.client = self.enterContext(TestClient(self.app))
         body = {"run_id": "fixture-v1", "scenario": {"concept": "Open Air", "price_eur": 35}, "target": 1,
                 "deadline": DEADLINE.isoformat()}
-        draft = self.client.post("/api/campaigns", json=body).json()
-        self.slug = self.client.post(f"/api/campaigns/{draft['id']}/publish").json()["public_slug"]
+        draft = self.client.post("/api/campaigns", json=body, headers=campaign_headers()).json()
+        self.slug = self.client.post(f"/api/campaigns/{draft['id']}/publish", headers=campaign_headers()).json()["public_slug"]
 
     def reserve(self, email="ana@example.com"):
         return self.client.post(f"/api/public/campaigns/{self.slug}/reservations", json={"email": email})
@@ -136,12 +136,13 @@ class SmtpMailerTests(unittest.TestCase):
     def test_the_api_delivers_through_smtp_when_configured(self):
         with FakeSmtpServer() as server, tempfile.TemporaryDirectory() as temp:
             settings = Settings(database=Path(temp) / "api.db", email_backend="smtp", smtp_host="127.0.0.1",
-                                smtp_port=server.port, smtp_security="none", public_url="http://fans.test")
+                                smtp_port=server.port, smtp_security="none", public_url="http://fans.test",
+                                campaign_keys=CAMPAIGN_KEYS)
             with TestClient(create_app(settings, clock=FixedClock())) as client:
                 body = {"run_id": "fixture-v1", "scenario": {"concept": "Open Air", "price_eur": 35}, "target": 1,
                         "deadline": DEADLINE.isoformat()}
-                draft = client.post("/api/campaigns", json=body).json()
-                slug = client.post(f"/api/campaigns/{draft['id']}/publish").json()["public_slug"]
+                draft = client.post("/api/campaigns", json=body, headers=campaign_headers()).json()
+                slug = client.post(f"/api/campaigns/{draft['id']}/publish", headers=campaign_headers()).json()["public_slug"]
                 response = client.post(f"/api/public/campaigns/{slug}/reservations", json={"email": "ana@example.com"})
                 self.assertEqual(response.status_code, 202)
                 self.assertEqual(client.get("/api/dev/outbox").status_code, 404)

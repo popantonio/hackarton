@@ -42,8 +42,10 @@ authors) files with the matching festival selected. Every message is invented
 from templates in [generate_demo.py](../fan_data/samples/generate_demo.py), and
 `author_hash` is a hash of a made-up author number. Authors write one to nine
 messages in Romanian, English or both, so the panel has casual, repeat and
-superfan authors, price-sensitive and price-relaxed fans, and mentions of every
-lineup artist. Run `python -m fan_data.samples.generate_demo` to rebuild them.
+superfan authors, and price-sensitive and price-relaxed fans. The Galaxia file
+mentions every lineup artist. The Beach, Please! file mentions only Travis Scott,
+Lil Uzi Vert, Metro Boomin, Gunna and Azteca, most often first (weights
+40/27/16/10/7). Run `python -m fan_data.samples.generate_demo` to rebuild them.
 Do not present results from these files as real fan opinion.
 
 The importer trims headers, source types and messages, accepts reordered

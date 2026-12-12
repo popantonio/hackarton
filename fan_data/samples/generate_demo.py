@@ -21,9 +21,10 @@ FESTIVALS = {
         "name": "Beach, Please!",
         "place": "Costinești",
         "authors": 320,
-        "artists": ["Don Toliver", "Future", "Playboi Carti", "Quavo", "Yeat", "Tyla",
-                    "Ski Mask The Slump God", "Tyga", "M.G.L.", "MGL"],
-        "wishes": ["Travis Scott", "Drake", "21 Savage", "Lil Baby", "Gunna"],
+        # Only these artists are mentioned, most often first, as a rough guide to how big each name is.
+        "artists": ["Travis Scott", "Lil Uzi Vert", "Metro Boomin", "Gunna", "Azteca"],
+        "weights": [40, 27, 16, 10, 7],
+        "wishes": ["Travis Scott", "Lil Uzi Vert", "Metro Boomin", "Gunna", "Azteca"],
         "ga": ("182€", "1.203 lei"),
         "vip": ("398€", "Ultra VIP"),
         "day": "515 lei",
@@ -126,13 +127,33 @@ def message(rng, kind, language, fest, favorites):
     template = rng.choice(TEMPLATES[kind][lang])
     artist = rng.choice(favorites)
     others = [a for a in fest["artists"] if a not in (artist, "MGL")]
+    if "weights" in fest:
+        weight = dict(zip(fest["artists"], fest["weights"]))
+        artist2 = rng.choices(others, weights=[weight[a] for a in others])[0]
+        wish = rng.choices(fest["wishes"], weights=[weight[a] for a in fest["wishes"]])[0]
+    else:
+        artist2, wish = rng.choice(others), rng.choice(fest["wishes"])
     text = template.format(
-        artist=artist, artist2=rng.choice(others), wish=rng.choice(fest["wishes"]), place=fest["place"],
+        artist=artist, artist2=artist2, wish=wish, place=fest["place"],
         name=fest["name"], ga_ro=fest["ga"][1], ga_en=fest["ga"][0], day=fest["day"], vip=fest["vip"][0],
         vip_name=fest["vip"][1], days=5 if fest is FESTIVALS["beach_please"] else 4)
     if language == "mixed" and rng.random() < 0.5:
         text += rng.choice((" frate", " sincer", " hai că merge", " let's go", " no cap"))
     return text
+
+
+def _favorites(rng, fest):
+    """One or two favourite artists per author, drawn by the festival's weights when it has them."""
+    k = rng.choice((1, 1, 2))
+    names = [a for a in fest["artists"] if a != "MGL"]
+    if "weights" not in fest:
+        return rng.sample(names, k=k)
+    weights = dict(zip(fest["artists"], fest["weights"]))
+    chosen = []
+    while len(chosen) < k:
+        left = [a for a in names if a not in chosen]
+        chosen.append(rng.choices(left, weights=[weights[a] for a in left])[0])
+    return chosen
 
 
 def authors(rng, fest):
@@ -141,7 +162,7 @@ def authors(rng, fest):
         roll = rng.random()
         count = 1 if roll < 0.55 else rng.randint(2, 4) if roll < 0.85 else rng.randint(5, 9)
         language = rng.choices(("ro", "en", "mixed"), weights=(55, 30, 15))[0]
-        favorites = rng.sample([a for a in fest["artists"] if a != "MGL"], k=rng.choice((1, 1, 2)))
+        favorites = _favorites(rng, fest)
         author_hash = hashlib.sha256(f"synthetic-demo-{fest['file']}-{index}".encode()).hexdigest()
         yield kind, count, language, favorites, author_hash
 

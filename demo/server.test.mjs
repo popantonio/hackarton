@@ -215,6 +215,10 @@ test('the simulated report ranks objections and shows the right denominators for
   assert.match(rerun, /from 12 real authors/);
   assert.match(rerun, /Only 12 real authors back this panel/);
   assert.doesNotMatch(report, /Decision<\/div>/);
+  assert.match(rerun, /<h2>Price sweep and top levers<\/h2>/);
+  assert.equal((rerun.match(/class="sweep-row/g) ?? []).length, 9);
+  assert.match(rerun, /class="sweep-row current">\s*<span>€48 <small>now<\/small>/);
+  assert.doesNotMatch(report, /Price sweep/);
   assert.match(segment(rerun, 'lineup'), /Willing to pay €48 or more<\/dt><dd>[\d.]+% \(\d+ of \d+\)/);
 });
 

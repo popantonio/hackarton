@@ -57,9 +57,7 @@ def decide(score: float, lower: float) -> str:
     return "NO-GO" if score < NO_GO_BELOW else "REVISE"
 
 
-def assess(panel: dict, responses: list[dict], price_eur: float, *, seed: int = 0) -> dict | None:
-    """Score a run's validated responses. Returns None when no response counts."""
-    _, people = read_panel(panel)
+def _clusters(people: dict, responses: list[dict]) -> dict[str, list]:
     clusters: dict[str, list] = {}
     for row in responses:
         person = people.get(row["persona_id"])
@@ -68,6 +66,23 @@ def assess(panel: dict, responses: list[dict], price_eur: float, *, seed: int = 
         key = person.author_ref or person.persona_id
         is_core = bool(person.traits and person.traits.engagement_level in CORE)
         clusters.setdefault(key, []).append((row["support"], row["max_wtp_eur"], is_core))
+    return clusters
+
+
+def quick_score(panel: dict, responses: list[dict], price_eur: float) -> tuple[float | None, dict]:
+    """The score and its parts without ranges, for comparing many runs on one panel."""
+    _, people = read_panel(panel)
+    counts = [_cluster(rows, price_eur) for rows in _clusters(people, responses).values()]
+    if not counts:
+        return None, {key: None for key in WEIGHTS}
+    point = _components(tuple(map(sum, zip(*counts))))
+    return _score(point), point
+
+
+def assess(panel: dict, responses: list[dict], price_eur: float, *, seed: int = 0) -> dict | None:
+    """Score a run's validated responses. Returns None when no response counts."""
+    _, people = read_panel(panel)
+    clusters = _clusters(people, responses)
     if not clusters:
         return None
     counts = [_cluster(rows, price_eur) for _, rows in sorted(clusters.items())]

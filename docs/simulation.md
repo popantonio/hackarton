@@ -134,6 +134,17 @@ The weights and thresholds are assumptions to discuss, not a sales forecast.
 Ranges show how much the result depends on which fans happened to comment.
 They do not include model error, so they understate the real uncertainty.
 
+### Price sweep and levers
+
+`simulation.levers.explore` re-runs the same panel and model at 60% to 140% of
+the asking price in 10-point steps, and with each festival artist at least one
+real author mentioned as headliner. Artists nobody mentioned are skipped,
+because their differences would only be random taste. The organizer shows the
+sweep and up to three levers: the lower prices (80% or 90%) and headliners
+that raise the score most, plus the highest price (110% to 140%) that keeps the
+score within 2 points. Paired persona draws keep the differences due to the
+change tested, but the effects are simulated, not forecasts.
+
 `--provider chat` opts into sending the offer and synthetic personas to a
 trusted HTTPS JSON chat service. Configure `HACKARTON_CHAT_URL` with the full
 endpoint path, `HACKARTON_MODEL` and `HACKARTON_API_KEY` in the environment.

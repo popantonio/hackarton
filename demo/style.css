@@ -135,3 +135,11 @@ dd { margin:0; text-align:right; font-weight:650; }
 .verdict dd { margin:0; }
 .verdict .assumption { color:#b9b7c4; }
 .verdict .warning { border-left:3px solid #f5c46b; padding-left:10px; }
+.sweep { grid-column:1/-1; }
+.sweep-head,.sweep-row { display:grid; grid-template-columns:90px 1fr 56px 1fr 56px 56px; gap:8px; align-items:center; padding:4px 0; }
+.sweep-head { color:#b9b7c4; font-size:13px; }
+.sweep-row .track { height:10px; background:#2a2a31; border-radius:5px; overflow:hidden; }
+.sweep-row .track i { display:block; height:100%; background:var(--lime); }
+.sweep-row.current { font-weight:750; }
+.sweep-row em,.sweep-head em { font-style:normal; text-align:right; }
+.levers { display:grid; gap:8px; padding-left:20px; }

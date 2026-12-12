@@ -19,10 +19,13 @@ header span, .workspace, small { font-size: .9rem; }
 main { max-width: 70rem; margin: auto; padding: 3.5rem 1.5rem; }
 .workspace { margin: 0 0 .45rem; color: #46605a; }
 h1 { margin: 0; font-size: clamp(2.6rem, 6vw, 4.5rem); letter-spacing: -.065em; }
-nav { display: flex; gap: 1.5rem; border-bottom: 1px solid #c0cbc2; margin: 1.25rem 0 1.5rem; }
+nav { display: flex; flex-wrap: wrap; column-gap: 1.5rem; border-bottom: 1px solid #c0cbc2; margin: 1.25rem 0 1.5rem; }
 nav a { padding: .8rem 0; color: #465e59; text-decoration: none; }
 nav a[aria-current] { border-bottom: 3px solid #246452; color: #173c33; font-weight: 700; }
 .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+.report > :first-child, .report > :last-child { grid-column: 1 / -1; }
+.report h2::first-letter, .status::first-letter { text-transform: uppercase; }
+.report h3 { font-size: 1rem; letter-spacing: normal; }
 .card { background: #fff; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid #c8d2cb; border-radius: .75rem; }
 h2 { font-size: 1.25rem; margin: 0 0 1.25rem; }
 h3 { font-size: 1.65rem; letter-spacing: -.04em; margin: .65rem 0; }

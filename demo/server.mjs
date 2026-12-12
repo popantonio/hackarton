@@ -3,7 +3,8 @@ import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { concepts, createWorkspace } from './fixtures.mjs';
 import { FormError, submitScenario, uploadFile } from './forms.mjs';
-import { renderPage } from './pages.mjs';
+import { campaignApi, CampaignError } from './campaigns.mjs';
+import { renderPage, renderPublicCampaign } from './pages.mjs';
 
 const stylesheet = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
 
@@ -12,12 +13,12 @@ function fixtureActions(workspace) {
   const actions = new Map([
     ['/upload/file', { run: (req) => uploadFile(req, workspace) }],
     ['/scenario/run', { query: `upload=${upload.id}`, run: (req) => submitScenario(req, workspace, upload.id) }],
-    ['/campaign/draft', { query: `run=${scenario.id}`, run: () => {
-      if (scenario.status !== 'completed') throw new FormError('Only a completed run can be approved.', 409);
-      workspace.approveDraft();
-    } }],
-    ['/campaign/email-preview', { query: `run=${campaign.scenario.id}`, run: () => workspace.previewEmail() }],
+    ['/campaign/draft', { query: `run=${scenario.id}`, run: () => workspace.approveDraft() }],
   ]);
+  if (campaign) {
+    actions.set('/campaign/publish', { query: `id=${campaign.id}`, run: () => workspace.publish() });
+    actions.set('/campaign/email-preview', { query: `run=${campaign.scenario.id}`, run: () => workspace.previewEmail() });
+  }
   for (const sample of samples) {
     actions.set(`/upload/${sample.id}`, { run: () => workspace.loadUpload(sample) });
   }
@@ -38,7 +39,12 @@ function showPage(path, res, workspace) {
   if (path === '/style.css') {
     return res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' }).end(stylesheet);
   }
-  if (!['/upload', '/scenario', '/campaign'].includes(path)) {
+  if (path.startsWith('/c/')) {
+    const offer = workspace.publicCampaign(path.slice(3));
+    if (!offer) return res.writeHead(404).end('Campaign not found');
+    return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(renderPublicCampaign(offer));
+  }
+  if (!['/upload', '/scenario', '/report', '/campaign'].includes(path)) {
     return res.writeHead(404).end('Page not found');
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
@@ -61,7 +67,7 @@ async function applyAction(req, res, workspace) {
     await action.run(req);
     redirect(res, destination);
   } catch (error) {
-    const problem = error instanceof FormError ? error : new FormError('The fixture service is unavailable. Try again.', 503);
+    const problem = error instanceof FormError || error instanceof CampaignError ? error : new FormError('The fixture service is unavailable. Try again.', 503);
     res.writeHead(problem.status, { 'Content-Type': 'text/html; charset=utf-8' })
       .end(renderPage(destination.slice(1), workspace.read(), { error: problem.message, ...problem.details }));
   }
@@ -78,7 +84,10 @@ export function createDemoServer(workspace = createWorkspace()) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const server = createDemoServer();
+  const campaigns = process.env.HACKARTON_CAMPAIGN_API ? campaignApi(
+    process.env.HACKARTON_CAMPAIGN_API, process.env.HACKARTON_PUBLIC_URL ?? 'http://localhost:4200',
+  ) : undefined;
+  const server = createDemoServer(createWorkspace(undefined, undefined, campaigns));
   server.listen(Number(process.argv[2] ?? 4173), '127.0.0.1', () => {
     console.log(`Organizer demo running at http://127.0.0.1:${server.address().port}`);
   });

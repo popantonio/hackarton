@@ -23,15 +23,25 @@ address printed in the terminal.
    EUR ticket price. Select **Run scenario**, then **Check run status** while
    pending. Each run uses the shared eight-person fixture to score the offer.
    The upload identifies the selected source. Fixture answers stay fixed.
-3. Select **Approve as private draft** to open **Campaign** with that run's
-   details. Select **Preview verification email** to inspect the sample message.
-   The preview stays local.
+3. Open **Review simulated report** to see each segment's favorable share,
+   ranked objections, median willingness to pay, and share at or above the asking
+   price. The report uses the responses from the selected run.
+4. Select **Approve as private draft**. The campaign snapshots the reviewed
+   run, EUR asking price, a target of 120 verified reservations, and a deadline
+   seven days after approval. **Preview verification email** stays local.
+5. Select **Publish campaign**, then **Open public campaign** to view the fan
+   page. Its link keeps showing the approved offer when a later run is approved.
 
-All three screens also work immediately with the seeded Open Air Sessions
-scenario and private draft. The local process shares one in-memory workspace
-across tabs. Stop it with Ctrl+C and restart to restore the seed.
+The demo starts with a completed Open Air Sessions scenario. Its tabs share
+one in-memory workspace. Restarting the process resets the fixture campaigns.
 
-The demo needs no model or email credentials. Run the HTTP workflow tests from the repository root.
+To hand off to a running reservations service, set `HACKARTON_CAMPAIGN_API`
+to its origin (for example `http://127.0.0.1:8000`) before starting the demo.
+Set `HACKARTON_PUBLIC_URL` to the fan frontend origin (default
+`http://localhost:4200`). Approval and publication then use the organizer
+campaign API, and the public link opens the fan frontend.
+
+Run the HTTP workflow tests from the repository root.
 
 ```sh
 node --test demo/server.test.mjs

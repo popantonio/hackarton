@@ -1,27 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { concepts, createWorkspace, uploads } from './fixtures.mjs';
+import { concepts, createWorkspace } from './fixtures.mjs';
+import { FormError, submitScenario, uploadFile } from './forms.mjs';
 import { campaignApi, CampaignError } from './campaigns.mjs';
 import { renderPage, renderPublicCampaign } from './pages.mjs';
 
 const stylesheet = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
 
 function fixtureActions(workspace) {
-  const { upload, scenario, campaign } = workspace.read();
+  const { upload, scenario, campaign, samples } = workspace.read();
   const actions = new Map([
+    ['/upload/file', { run: (req) => uploadFile(req, workspace) }],
+    ['/scenario/run', { query: `upload=${upload.id}`, run: (req) => submitScenario(req, workspace, upload.id) }],
     ['/campaign/draft', { query: `run=${scenario.id}`, run: () => workspace.approveDraft() }],
   ]);
   if (campaign) {
     actions.set('/campaign/publish', { query: `id=${campaign.id}`, run: () => workspace.publish() });
     actions.set('/campaign/email-preview', { query: `run=${campaign.scenario.id}`, run: () => workspace.previewEmail() });
   }
-  for (const sample of uploads) {
+  for (const sample of samples) {
     actions.set(`/upload/${sample.id}`, { run: () => workspace.loadUpload(sample) });
   }
   for (const concept of concepts) {
     actions.set(`/scenario/${concept.id}`, {
-      query: `upload=${upload.id}`, run: () => workspace.runScenario(concept),
+      query: `upload=${upload.id}`, run: () => workspace.runScenario({ concept: concept.name, price_eur: concept.priceEur }),
     });
   }
   return actions;
@@ -59,13 +62,15 @@ async function applyAction(req, res, workspace) {
   if (query !== action.query) {
     return res.writeHead(409).end('Workspace changed. Go back and reload the screen to try again.');
   }
+  const destination = path.slice(0, path.lastIndexOf('/'));
   try {
-    await action.run();
+    await action.run(req);
+    redirect(res, destination);
   } catch (error) {
-    if (error instanceof CampaignError) return res.writeHead(error.status).end(error.message);
-    return res.writeHead(503).end('Campaign service unavailable. Return to the campaign and try again.');
+    const problem = error instanceof FormError || error instanceof CampaignError ? error : new FormError('The fixture service is unavailable. Try again.', 503);
+    res.writeHead(problem.status, { 'Content-Type': 'text/html; charset=utf-8' })
+      .end(renderPage(destination.slice(1), workspace.read(), { error: problem.message, ...problem.details }));
   }
-  redirect(res, path.slice(0, path.lastIndexOf('/')));
 }
 
 export function createDemoServer(workspace = createWorkspace()) {
@@ -82,7 +87,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const campaigns = process.env.HACKARTON_CAMPAIGN_API ? campaignApi(
     process.env.HACKARTON_CAMPAIGN_API, process.env.HACKARTON_PUBLIC_URL ?? 'http://localhost:4200',
   ) : undefined;
-  const server = createDemoServer(createWorkspace(undefined, { campaigns }));
+  const server = createDemoServer(createWorkspace(undefined, undefined, campaigns));
   server.listen(Number(process.argv[2] ?? 4173), '127.0.0.1', () => {
     console.log(`Organizer demo running at http://127.0.0.1:${server.address().port}`);
   });

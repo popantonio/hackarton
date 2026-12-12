@@ -1,45 +1,31 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { CampaignError, fixtureCampaigns } from './campaigns.mjs';
+import { seedDemo, simulate } from './pipeline.mjs';
 
-const reports = JSON.parse(readFileSync(new URL('./fixtures/scenario-reports.json', import.meta.url), 'utf8'));
-export const uploads = [
-  {
-    id: 'comments',
-    name: 'Festival comments',
-    sourceType: 'comment',
-    messages: [
-      'An outdoor synth set would be perfect at dusk.',
-      'I would come early for a local opener.',
-      'Please share the last train times.',
-    ],
-  },
-  {
-    id: 'chat',
-    name: 'Livestream chat',
-    sourceType: 'livestream_chat',
-    messages: ['Bring this duo back for a late set!', 'Would love an all-ages show.'],
-  },
+export const concepts = [
+  { id: 'open-air', name: 'Open Air Sessions', priceEur: 35 },
+  { id: 'after-hours', name: 'After Hours', priceEur: 48 },
 ];
-
-export const concepts = Object.entries(reports).map(([id, { scenario }]) => ({
-  id, name: scenario.concept, priceEur: scenario.price_eur,
-}));
 
 export function offerName({ headliner, concept }) {
   return [headliner, concept].filter(Boolean).join(' · ');
 }
 
-function simulate(concept, upload) {
-  const report = { ...reports[concept.id], run_id: randomUUID() };
-  return { id: report.run_id, offer: report.scenario, upload, status: report.status, report };
-}
+let seed;
 
-export function createWorkspace(now = () => new Date(), { campaigns, run = simulate } = {}) {
+export function createWorkspace(now = () => new Date(), execute = simulate, campaigns) {
   const clock = now instanceof Date ? () => now : now;
   const service = campaigns ?? fixtureCampaigns(clock);
-  let upload = uploads[0];
-  let scenario = run(concepts[0], upload);
+  seed ??= seedDemo();
+  const samples = [
+    { id: 'comments', name: 'Festival comments', sourceType: 'comment', report: seed.comments },
+    { id: 'chat', name: 'Livestream chat', sourceType: 'livestream_chat', report: seed.chat },
+  ];
+  let upload = samples[0];
+  let scenario = {
+    id: seed.report.run_id, offer: seed.report.scenario, upload,
+    status: seed.report.status, report: seed.report,
+  };
   let campaign = null;
   let emailPreview = null;
   let saving = false;
@@ -72,15 +58,21 @@ export function createWorkspace(now = () => new Date(), { campaigns, run = simul
     await save(async () => ({ ...await service.publish(draft), uploadName: draft.uploadName }));
   }
 
+  function runScenario(offer) {
+    const run = { id: randomUUID(), offer, upload, status: 'pending' };
+    scenario = run;
+    execute(run.id, offer).then((report) => {
+      run.report = report;
+      run.status = report.status;
+    }).catch(() => { run.status = 'failed'; });
+  }
+
   return {
-    approveDraft, publish,
+    runScenario, approveDraft, publish,
     publicCampaign: (slug) => service.publicCampaign?.(slug),
-    read: () => ({ upload, scenario, campaign, emailPreview, publicLink: service.publicLink }),
+    read: () => ({ samples, upload, scenario, campaign, emailPreview, publicLink: service.publicLink }),
     loadUpload(sample) {
       upload = sample;
-    },
-    runScenario(concept) {
-      scenario = run(concept, upload);
     },
     previewEmail() {
       emailPreview = {

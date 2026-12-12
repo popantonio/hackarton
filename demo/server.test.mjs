@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { campaignApi } from './campaigns.mjs';
 import { createWorkspace } from './fixtures.mjs';
+import { pipelineRoot } from './pipeline.mjs';
 import { createDemoServer } from './server.mjs';
 
 async function startDemo(t, workspace) {
@@ -14,8 +18,8 @@ async function startDemo(t, workspace) {
   const base = `http://127.0.0.1:${server.address().port}`;
   return {
     get: (path) => fetch(base + path),
-    submit: (path, origin = base) => fetch(base + path, {
-      method: 'POST', headers: { Origin: origin }, redirect: 'manual',
+    submit: (path, body, origin = base) => fetch(base + path, {
+      method: 'POST', headers: { Origin: origin }, body, redirect: 'manual',
     }),
   };
 }
@@ -40,13 +44,29 @@ function formAction(html, path) {
   return url[1];
 }
 
+async function waitForStatus(app, status) {
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    const page = await readPage(app, '/scenario');
+    if (page.includes(`class="status">${status}<`)) return page;
+    await delay(20);
+  }
+  assert.fail(`Scenario did not reach ${status}`);
+}
+
+async function upload(app, data, name) {
+  const form = new FormData();
+  form.set('csv', new Blob([data], { type: 'text/csv' }), name);
+  return app.submit('/upload/file', form);
+}
+
 test('a fresh demo has a completed scenario to review and no campaign', async (t) => {
   const app = await startDemo(t);
   const home = await app.get('/');
   assert.equal(new URL(home.url).pathname, '/upload');
   const upload = await home.text();
   assert.match(upload, /Fieldwork Festival/);
-  assert.match(upload, /3 sample rows/);
+  assert.match(upload, /12 accepted · 0 skipped/);
   assert.match(upload, /href="\/scenario"/);
   assert.match(upload, /href="\/campaign"/);
   const scenario = await readPage(app, '/scenario');
@@ -62,9 +82,9 @@ test('a fresh demo has a completed scenario to review and no campaign', async (t
 test('a sample upload feeds a simulated scenario and explicitly approved draft', async (t) => {
   const app = await startDemo(t);
   const upload = await followAction(app, await readPage(app, '/upload'), '/upload/chat', '/upload');
-  assert.match(upload, /2 sample rows/);
-  const scenario = await followAction(app, await readPage(app, '/scenario'), '/scenario/after-hours?upload=chat', '/scenario');
-  assert.match(scenario, /completed/);
+  assert.match(upload, /8 accepted · 0 skipped/);
+  await followAction(app, await readPage(app, '/scenario'), '/scenario/after-hours?upload=chat', '/scenario');
+  const scenario = await waitForStatus(app, 'completed');
   assert.match(scenario, /€48 ticket · Livestream chat/);
   assert.match(await readPage(app, '/campaign'), /No campaign yet/);
   const report = await readPage(app, '/report');
@@ -117,6 +137,7 @@ test('the simulated report ranks objections and shows the right denominators for
   assert.match(segment(report, 'access'), /0 of 0 simulated responses/);
   assert.doesNotMatch(segment(report, 'access'), /0%/);
   await app.submit('/scenario/after-hours?upload=comments');
+  await waitForStatus(app, 'completed');
   const rerun = await readPage(app, '/report');
   assert.match(segment(rerun, 'lineup'), /Willing to pay €48 or more<\/dt><dd>66.67% \(2 of 3\)/);
 });
@@ -129,7 +150,7 @@ test('only explicit publication exposes a fan page, and later approvals preserve
   const publish = formAction(draft, '/campaign/publish');
   assert.doesNotMatch(draft, /href="\/c\//);
   assert.equal((await app.get('/c/' + publish.split('=')[1])).status, 404);
-  assert.equal((await app.submit(publish, 'https://example.com')).status, 403);
+  assert.equal((await app.submit(publish, undefined, 'https://example.com')).status, 403);
   const published = await followAction(app, draft, publish, '/campaign');
   const [, link] = published.match(/href="(\/c\/[^"]+)"/);
   const publicPage = await readPage(app, link);
@@ -140,6 +161,7 @@ test('only explicit publication exposes a fan page, and later approvals preserve
   await app.submit(approve);
   assert.equal(await readPage(app, '/campaign'), published);
   await app.submit('/scenario/after-hours?upload=comments');
+  await waitForStatus(app, 'completed');
   await app.submit(formAction(await readPage(app, '/report'), '/campaign/draft'));
   const replacement = await readPage(app, '/campaign');
   assert.match(replacement, /Private draft/);
@@ -148,20 +170,10 @@ test('only explicit publication exposes a fan page, and later approvals preserve
   assert.equal(await readPage(app, link), publicPage);
 });
 
-test('pending and failed scenarios cannot be approved by submitting a run ID directly', async (t) => {
-  for (const status of ['pending', 'failed']) {
-    const workspace = createWorkspace(undefined, { run: () => ({ id: 'unfinished', status }) });
-    const app = await startDemo(t, workspace);
-    assert.doesNotMatch(await readPage(app, '/report'), /Approve as private draft/);
-    assert.equal((await app.submit('/campaign/draft?run=unfinished')).status, 409);
-    assert.match(await readPage(app, '/campaign'), /No campaign yet/);
-  }
-});
-
 test('the reservations API receives the reviewed offer and a failed publication leaves its draft private', async (t) => {
   const requests = [];
   const scenario = { headliner: 'Night Tram', concept: 'Day show', price_eur: 42.75 };
-  const draft = { id: 'api-draft', status: 'draft', scenario: { ...scenario, id: 'run-42' },
+  const draft = { id: 'api-draft', status: 'draft', scenario: { ...scenario },
     price_eur: 42.75, target: 120, deadline: '2027-01-08T00:00:00.000Z', public_slug: null };
   const replies = [[201, draft], [409, {}], [200, { ...draft, status: 'published', public_slug: 'fan-link' }]];
   const api = createServer(async (req, res) => {
@@ -175,9 +187,14 @@ test('the reservations API receives the reviewed offer and a failed publication 
   await once(api, 'listening');
   t.after(() => new Promise((resolve) => api.close(resolve)));
   const campaigns = campaignApi(`http://127.0.0.1:${api.address().port}`, 'https://fans.example');
-  const run = (_concept, upload) => ({ id: 'run-42', offer: scenario, status: 'completed', upload });
-  const app = await startDemo(t, createWorkspace(new Date('2027-01-01T00:00:00Z'), { campaigns, run }));
-  assert.equal((await app.submit('/campaign/draft?run=run-42')).status, 303);
+  const workspace = createWorkspace(new Date('2027-01-01T00:00:00Z'), undefined, campaigns);
+  const app = await startDemo(t, workspace);
+  const path = formAction(await readPage(app, '/scenario'), '/scenario/run');
+  assert.equal((await app.submit(path, new URLSearchParams(scenario))).status, 303);
+  await waitForStatus(app, 'completed');
+  draft.scenario.id = workspace.read().scenario.id;
+  const report = await readPage(app, '/report');
+  assert.equal((await app.submit(formAction(report, '/campaign/draft'))).status, 303);
   assert.deepEqual(requests[0], ['POST', '/api/campaigns', {
     scenario: draft.scenario, target: draft.target, deadline: draft.deadline,
   }]);
@@ -206,6 +223,88 @@ test('unrecognized fixtures and cross-origin submissions leave the workspace int
   const app = await startDemo(t);
   const seed = await readPage(app, '/upload');
   assert.equal((await app.submit('/upload/missing')).status, 404);
-  assert.equal((await app.submit('/upload/chat', 'https://example.com')).status, 403);
+  assert.equal((await app.submit('/upload/chat', undefined, 'https://example.com')).status, 403);
   assert.equal(await readPage(app, '/upload'), seed);
+});
+
+test('both shared CSV exports can be uploaded and the shared simulation fixture completes a custom offer', async (t) => {
+  const app = await startDemo(t);
+  for (const [filename, count] of [['comments.csv', 12], ['livestream_chat.csv', 8]]) {
+    const csv = await readFile(resolve(pipelineRoot, 'fan_data/samples', filename));
+    assert.equal((await upload(app, csv, filename)).status, 303);
+    const summary = await readPage(app, '/upload');
+    assert.ok(summary.includes(`<h3>${filename}</h3><p>${count} accepted · 0 skipped`));
+  }
+  const action = formAction(await readPage(app, '/scenario'), '/scenario/run');
+  const shared = JSON.parse(await readFile(resolve(pipelineRoot, 'simulation/fixtures/demo.json'), 'utf8'));
+  const form = new URLSearchParams({ ...shared.scenario, price_eur: '42,75' });
+  assert.equal((await app.submit(action, form)).status, 303);
+  const completed = await waitForStatus(app, 'completed');
+  assert.ok(completed.includes(`${shared.scenario.headliner} · ${shared.scenario.concept}`));
+  assert.match(completed, /€42.75 ticket · livestream_chat.csv/);
+  assert.ok(completed.includes(`${shared.responses.length} of ${shared.panel.persona_count} simulated responses`));
+  const report = await readPage(app, '/report');
+  assert.match(report, /Willing to pay €42.75 or more/);
+  const draft = await followAction(app, report, formAction(report, '/campaign/draft'), '/campaign');
+  assert.match(draft, /€42.75/);
+});
+
+test('partially usable and rejected files show physical line diagnostics without replacing a good upload', async (t) => {
+  const app = await startDemo(t);
+  const csv = 'source_type,text\ncomment,"More seats, please\nnear the stage"\nunknown,test';
+  assert.equal((await upload(app, csv, 'mixed.csv')).status, 303);
+  const active = await readPage(app, '/upload');
+  assert.match(active, /1 accepted · 1 skipped/);
+  assert.match(active, /Line 4 · Use comment or livestream_chat/);
+  const rejected = await upload(app, 'source_type,text\ncomment,', 'empty.csv');
+  assert.equal(rejected.status, 422);
+  const errorPage = await rejected.text();
+  assert.match(errorPage, /No usable rows/);
+  assert.match(errorPage, /0 accepted · 1 skipped/);
+  assert.match(errorPage, /Line 2 · Add message text/);
+  const badHeader = await upload(app, 'text\nhello', 'missing.csv');
+  assert.match(await badHeader.text(), /Add the missing CSV header\(s\) source_type/);
+  assert.equal(await readPage(app, '/upload'), active);
+});
+
+test('invalid offers preserve the form and latest run', async (t) => {
+  const app = await startDemo(t);
+  const initial = await readPage(app, '/scenario');
+  const path = formAction(initial, '/scenario/run');
+  for (const [concept, price] of [[' ', '50'], ['Acoustic night', '0'], ['Acoustic night', '1.234']]) {
+    const result = await app.submit(path, new URLSearchParams({ concept, price_eur: price }));
+    assert.equal(result.status, 422);
+    const page = await result.text();
+    assert.match(page, /role="alert"/);
+    assert.ok(page.includes(`value="${price}"`));
+  }
+  assert.equal(await readPage(app, '/scenario'), initial);
+});
+
+test('pending and failed runs cannot be approved and late work cannot replace a newer run', async (t) => {
+  const jobs = [];
+  const workspace = createWorkspace(new Date(), () => new Promise((resolve, reject) => jobs.push({ resolve, reject })));
+  const app = await startDemo(t, workspace);
+  const initialDraft = await readPage(app, '/campaign');
+  const path = formAction(await readPage(app, '/scenario'), '/scenario/run');
+  const submit = (values) => app.submit(path, new URLSearchParams({ ...values, price_eur: '0.50' }));
+  assert.equal((await submit({ headliner: 'Night Tram' })).status, 303);
+  const first = workspace.read().scenario.id;
+  const pending = await waitForStatus(app, 'pending');
+  assert.match(pending, /Check run status/);
+  assert.doesNotMatch(pending, /Approve as private draft/);
+  assert.doesNotMatch(await readPage(app, '/report'), /Approve as private draft/);
+  assert.equal((await app.submit(`/campaign/draft?run=${first}`)).status, 409);
+  assert.equal((await submit({ concept: 'Day show' })).status, 303);
+  const second = workspace.read().scenario.id;
+  assert.notEqual(first, second);
+  jobs[1].reject(new Error('Fixture unavailable'));
+  jobs[0].resolve({ status: 'completed' });
+  const failed = await waitForStatus(app, 'failed');
+  assert.match(failed, /Day show/);
+  assert.match(failed, /Submit the scenario again/);
+  assert.doesNotMatch(failed, /Approve as private draft/);
+  assert.doesNotMatch(await readPage(app, '/report'), /Approve as private draft/);
+  assert.equal((await app.submit(`/campaign/draft?run=${second}`)).status, 409);
+  assert.equal(await readPage(app, '/campaign'), initialDraft);
 });

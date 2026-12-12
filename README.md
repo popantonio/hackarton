@@ -4,8 +4,8 @@ Hackarton helps festival organizers, labels, and artist teams test headliners, t
 
 ## Run the local organizer demo
 
-From the repository root, start the demo with Node.js 22 or newer. It uses only
-Node's standard library and runs without model or email credentials.
+Use Node.js 22+ and Python 3.11+ with their standard libraries. From the
+repository root, run the following command.
 
 ```sh
 node demo/server.mjs
@@ -15,15 +15,17 @@ Open [the Fieldwork Festival workspace](http://127.0.0.1:4173). If that port is
 busy, pass another one, for example `node demo/server.mjs 4174`, and open the
 address printed in the terminal.
 
-1. On **Upload**, select **Load livestream chat** to replace the active festival
-   comments sample. The active upload shows the fixture rows.
-2. On **Scenario**, select **Run After Hours** to simulate the €48 concept with
-   that upload. The latest run shows its source and completion status.
+1. On **Upload**, choose a UTF-8 comments or livestream chat CSV, then select
+   **Upload CSV**. Try either file in [fan_data/samples](fan_data/samples).
+   The import shows accepted and skipped counts and the line and reason for
+   skipped rows. A rejected file leaves the previous upload active.
+2. On **Scenario**, enter a headliner, event concept, or both, and a positive
+   EUR ticket price. Select **Run scenario**, then **Check run status** while
+   pending. Each run uses the shared eight-person fixture to score the offer.
+   The upload identifies the selected source. Fixture answers stay fixed.
 3. Open **Review simulated report** to see each segment's favorable share,
    ranked objections, median willingness to pay, and share at or above the asking
-   price. Both sample uploads use the same eight synthetic personas. The two
-   [report fixtures](demo/fixtures/scenario-reports.json) are outputs of the
-   shared simulation for the €35 and €48 offers.
+   price. The report uses the responses from the selected run.
 4. Select **Approve as private draft**. The campaign snapshots the reviewed
    run, EUR asking price, a target of 120 verified reservations, and a deadline
    seven days after approval. **Preview verification email** stays local.
@@ -49,14 +51,20 @@ node --test demo/server.test.mjs
 
 One teammate can take each epic. All four starter tasks below are ready to begin in parallel.
 
-| Workstream | Epic ID | Starter task |
-| --- | --- | --- |
-| Fan data and personas | `hackarton-5rb` | `hackarton-5rb.1` · Define the CSV format and sample data |
-| Simulation and evaluation | `hackarton-lv7` | `hackarton-lv7.1` · Define scenario and report contracts |
-| Organizer experience and integration | `hackarton-5fh` | `hackarton-5fh.1` · Set up the app and local demo |
-| Fan reservations | `hackarton-f4v` | `hackarton-f4v.1` · Define the campaign lifecycle |
+Run `git fetch origin` from your clone, then check out the branch for your epic.
+
+| Workstream | Epic ID | Starter task | GitHub branch | Checkout command |
+| --- | --- | --- | --- | --- |
+| Fan data and personas | `hackarton-5rb` | `hackarton-5rb.1` · Define the CSV format and sample data | [epic/fan-data](https://github.com/popantonio/hackarton/tree/epic/fan-data) | `git switch epic/fan-data` |
+| Simulation and evaluation | `hackarton-lv7` | `hackarton-lv7.1` · Define scenario and report contracts | [epic/simulation](https://github.com/popantonio/hackarton/tree/epic/simulation) | `git switch epic/simulation` |
+| Organizer experience and integration | `hackarton-5fh` | `hackarton-5fh.1` · Set up the app and local demo | [epic/organizer](https://github.com/popantonio/hackarton/tree/epic/organizer) | `git switch epic/organizer` |
+| Fan reservations | `hackarton-f4v` | `hackarton-f4v.1` · Define the campaign lifecycle | [epic/reservations](https://github.com/popantonio/hackarton/tree/epic/reservations) | `git switch epic/reservations` |
 
 Simulation can build scoring with fixtures while the persona pipeline is in progress. The model-backed run needs the generated personas. The organizer demo brings all four workstreams together.
+
+Run `python -m fan_data demo --summary` from the repository root with Python 3.11+ to inspect the synthetic audience. The [fan data guide](docs/fan-data.md) covers the CSV files, JSON output, and pilot controls.
+
+Run `python -m simulation demo` for the fixed organizer report or `python -m simulation run --concept "In-person concert" --price-eur 56` for the local model. The [simulation guide](docs/simulation.md) covers the report contract, retries and held-out survey results.
 
 ## Import the Beads backlog
 

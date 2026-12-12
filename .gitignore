@@ -3,3 +3,9 @@
 .dolt/
 *.db
 .beads-credential-key
+
+# Local Python and SQLite files
+__pycache__/
+*.db-journal
+*.db-shm
+*.db-wal

@@ -29,7 +29,7 @@ export function reportScreen({ scenario }) {
   const { report, offer } = scenario;
   const summary = card(offerName(offer), `<p>€${offer.price_eur} ticket · ${escape(scenario.upload.name)}</p>
     <p>${report.overall.support_count} of ${report.overall.persona_count} simulated responses across ${report.segments.length} segments.</p>
-    <p>Both sample uploads use the same synthetic panel. Price metrics use only responses with a stated amount.</p>`);
+    <p>Fixture runs use the same synthetic panel for every upload. Price metrics use only responses with a stated amount.</p>`);
   const segments = report.segments.map((row) => segmentCard(row, offer.price_eur));
   return summary + segments.join('') + card('Campaign approval',
     `<p>Use this scenario and its €${offer.price_eur} asking price for a private campaign.</p>

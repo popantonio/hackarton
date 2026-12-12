@@ -17,7 +17,7 @@ function fixtureActions(workspace) {
   ]);
   if (campaign) {
     actions.set('/campaign/publish', { query: `id=${campaign.id}`, run: () => workspace.publish() });
-    actions.set('/campaign/email-preview', { query: `run=${campaign.scenario.id}`, run: () => workspace.previewEmail() });
+    actions.set('/campaign/email-preview', { query: `run=${campaign.run_id}`, run: () => workspace.previewEmail() });
   }
   for (const sample of samples) {
     actions.set(`/upload/${sample.id}`, { run: () => workspace.loadUpload(sample) });

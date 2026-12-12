@@ -14,7 +14,7 @@ function choices(items) {
 }
 
 function importSummary({ accepted, skipped, errors }) {
-  const rows = errors.map(({ line, reason }) => `<li>Line ${escape(line)} · ${escape(reason)}</li>`);
+  const rows = errors.map(({ filename, line, reason }) => `<li>${escape(filename)} · Line ${escape(line)} · ${escape(reason)}</li>`);
   const remaining = skipped > errors.length ? `<p>Showing the first ${errors.length} skipped rows.</p>` : '';
   return `<p>${accepted} accepted · ${skipped} skipped</p>${rows.length ? `<ul>${rows.join('')}</ul>` : ''}${remaining}`;
 }
@@ -27,8 +27,8 @@ function uploadScreen({ upload, samples }, problem) {
   const options = samples.map((item) => choice(item.name, item.sourceType,
     `upload/${item.id}`, `Load ${item.name.toLowerCase()}`));
   return card('Upload audience data', `<form class="entry" action="/upload/file" method="post" enctype="multipart/form-data">
-      <label>Comments or livestream chat CSV<input name="csv" type="file" accept=".csv,text/csv" required></label>
-      <small>Use a UTF-8 CSV up to 1 MiB with source_type and text columns. Timestamp is optional.</small>
+      <label>Comments or livestream chat CSVs<input name="csv" type="file" accept=".csv,text/csv" multiple required></label>
+      <small>Choose one or two UTF-8 CSV files, up to 1 MiB each. Accepted rows from each file contribute to the panel. Include source_type and text. Timestamp is optional.</small>
       <button>Upload CSV</button></form>${feedback(problem)}${problem.report ? importSummary(problem.report) : ''}
       <details><summary>Use a sample upload</summary>${choices(options)}</details>`) +
     card('Active upload', `<h3>${escape(upload.name)}</h3>${importSummary(upload.report)}${next('scenario', 'Open scenario')}`);
@@ -56,7 +56,7 @@ function scenarioScreen({ upload, scenario }, problem) {
     <details><summary>Use a sample scenario</summary>${choices(options)}</details>`) +
     card('Latest simulated run', `<span class="status">${escape(scenario.status)}</span>
       <h3>${escape(offerName(scenario.offer))}</h3><p>€${scenario.offer.price_eur} ticket · ${escape(scenario.upload.name)}</p>
-      <small>Fixture mode uses a fixed synthetic panel and sample answers for every upload.</small>${runStatus(scenario)}`);
+      <small>New fixture runs use the active upload to generate 2,000 personas and replay sample answers.</small>${runStatus(scenario)}`);
 }
 
 function campaignScreen({ campaign, emailPreview, publicLink }) {
@@ -71,7 +71,7 @@ function campaignScreen({ campaign, emailPreview, publicLink }) {
   return card('Campaign details', `<span class="status">${escape(status)}</span><h3>${escape(offerName(campaign.scenario))}</h3>
     <dl><dt>Ticket price</dt><dd>€${campaign.price_eur}</dd><dt>Audience upload</dt><dd>${escape(campaign.uploadName)}</dd>
     <dt>Reservation target</dt><dd>${campaign.target}</dd><dt>Deadline (UTC)</dt><dd>${utcTime(campaign.deadline)}</dd></dl>${control}`) +
-    card('Local email preview', `${preview}${action(`campaign/email-preview?run=${campaign.scenario.id}`, 'Preview verification email')}`);
+    card('Local email preview', `${preview}${action(`campaign/email-preview?run=${campaign.run_id}`, 'Preview verification email')}`);
 }
 
 function utcTime(deadline) {

@@ -18,8 +18,8 @@ export function createWorkspace(now = () => new Date(), execute = simulate, camp
   const service = campaigns ?? fixtureCampaigns(clock);
   seed ??= seedDemo();
   const samples = [
-    { id: 'comments', name: 'Festival comments', sourceType: 'comment', report: seed.comments },
-    { id: 'chat', name: 'Livestream chat', sourceType: 'livestream_chat', report: seed.chat },
+    { id: 'comments', name: 'Festival comments', sourceType: 'comment', ...seed.comments },
+    { id: 'chat', name: 'Livestream chat', sourceType: 'livestream_chat', ...seed.chat },
   ];
   let upload = samples[0];
   let scenario = {
@@ -42,11 +42,11 @@ export function createWorkspace(now = () => new Date(), execute = simulate, camp
 
   async function approveDraft() {
     if (scenario.status !== 'completed') throw new CampaignError('Only a completed scenario can be approved.');
-    if (campaign?.scenario.id === scenario.id) return;
+    if (campaign?.run_id === scenario.id) return;
     const approved = scenario;
     const deadline = new Date(clock());
     deadline.setUTCDate(deadline.getUTCDate() + 7);
-    const request = { scenario: { ...approved.offer, id: approved.id }, target: 120, deadline: deadline.toISOString() };
+    const request = { run_id: approved.id, scenario: approved.report.scenario, target: 120, deadline: deadline.toISOString() };
     await save(async () => ({ ...await service.createDraft(request), uploadName: approved.upload.name }));
     emailPreview = null;
   }
@@ -61,7 +61,7 @@ export function createWorkspace(now = () => new Date(), execute = simulate, camp
   function runScenario(offer) {
     const run = { id: randomUUID(), offer, upload, status: 'pending' };
     scenario = run;
-    execute(run.id, offer).then((report) => {
+    execute(run.id, offer, run.upload.panel).then((report) => {
       run.report = report;
       run.status = report.status;
     }).catch(() => { run.status = 'failed'; });

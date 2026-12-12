@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { importCsv } from './pipeline.mjs';
 
 const fileLimit = 1024 * 1024;
-const formLimit = fileLimit + 16384;
+const formLimit = 2 * fileLimit + 16384;
 
 export class FormError extends Error {
   constructor(message, status = 422, details = {}) {
@@ -30,14 +30,21 @@ async function readForm(req, limit) {
   }
 }
 
+function selectedCsvFiles(form) {
+  const files = form.getAll('csv');
+  if (!files.length || files.length > 2) throw new FormError('Choose one or two UTF-8 CSV files.');
+  for (const file of files) {
+    if (!(file instanceof File) || !file.name) throw new FormError('Choose a UTF-8 CSV file.');
+    if (file.size > fileLimit) throw new FormError('Choose CSV files up to 1 MiB each.', 413);
+  }
+  return files;
+}
+
 export async function uploadFile(req, workspace) {
-  const form = await readForm(req, formLimit);
-  const file = form.get('csv');
-  if (!(file instanceof File) || !file.name) throw new FormError('Choose a UTF-8 CSV file.');
-  if (file.size > fileLimit) throw new FormError('Choose a CSV file up to 1 MiB.', 413);
-  const report = await importCsv(Buffer.from(await file.arrayBuffer()));
-  if (report.error) throw new FormError(report.error, 422, { report: report.errors ? report : undefined });
-  workspace.loadUpload({ id: randomUUID(), name: file.name, report });
+  const files = selectedCsvFiles(await readForm(req, formLimit));
+  const { report, panel } = await importCsv(files);
+  if (report.error) throw new FormError(report.error, 422, { report: report.accepted != null ? report : undefined });
+  workspace.loadUpload({ id: randomUUID(), name: files.map((file) => file.name).join(' + '), report, panel });
 }
 
 function formText(form, key) {

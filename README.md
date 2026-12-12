@@ -15,14 +15,16 @@ Open [the Fieldwork Festival workspace](http://127.0.0.1:4173). If that port is
 busy, pass another one, for example `node demo/server.mjs 4174`, and open the
 address printed in the terminal.
 
-1. On **Upload**, choose a UTF-8 comments or livestream chat CSV, then select
-   **Upload CSV**. Try either file in [fan_data/samples](fan_data/samples).
-   The import shows accepted and skipped counts and the line and reason for
-   skipped rows. A rejected file leaves the previous upload active.
+1. On **Upload**, choose one or both CSVs from [fan_data/samples](fan_data/samples)
+   and select **Upload CSV**. The importer combines the accepted rows and builds
+   a 2,000-persona panel with seed 42. The page shows accepted and skipped counts
+   and identifies the file and line for skipped rows. A rejected selection leaves
+   the previous audience active.
 2. On **Scenario**, enter a headliner, event concept, or both, and a positive
    EUR ticket price. Select **Run scenario**, then **Check run status** while
-   pending. Each run uses the shared eight-person fixture to score the offer.
-   The upload identifies the selected source. Fixture answers stay fixed.
+   pending. Each run replays fixed answers from the shared simulation fixture on
+   the uploaded panel. Each segment cycles through its sample answers. Segments
+   absent from the fixture cycle through the full set of eight answers.
 3. Open **Review simulated report** to see each segment's favorable share,
    ranked objections, median willingness to pay, and share at or above the asking
    price. The report uses the responses from the selected run.
@@ -32,7 +34,7 @@ address printed in the terminal.
 5. Select **Publish campaign**, then **Open public campaign** to view the fan
    page. Its link keeps showing the approved offer when a later run is approved.
 
-The demo starts with a completed Open Air Sessions scenario. Its tabs share
+The demo starts with the eight-person Open Air Sessions example. Its tabs share
 one in-memory workspace. Restarting the process resets the fixture campaigns.
 
 To hand off to a running reservations service, set `HACKARTON_CAMPAIGN_API`
@@ -46,6 +48,36 @@ Run the HTTP workflow tests from the repository root.
 ```sh
 node --test demo/server.test.mjs
 ```
+
+## Verify the organizer and fan demo end to end
+
+The Chromium check runs the organizer, the reservations API with local email
+capture, and the development build of the fan pages on loopback. It creates a
+temporary SQLite database for each run. From the repository root, build the
+fan frontend with the Dev inbox enabled.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build -- --configuration development
+```
+
+With a Python virtual environment active, install the browser and API
+dependencies, then run the check.
+
+```sh
+python -m pip install -r backend/requirements.txt playwright
+python -m playwright install chromium --only-shell
+python -m demo.e2e.verify_demo
+```
+
+The check uploads 12 comments and 8 chat messages, verifies all five segment
+sizes, and approves and publishes two €48 campaigns. Both start with 119
+verified reservations toward a target of 120. A fan opens a captured email
+and confirms the first campaign's 120th reservation. A repeat request and a
+replayed link leave it at 120. On the second campaign, a fan opens a fresh
+link before the cutoff and attempts to confirm at exactly 12:00 UTC on
+8 June 2030, the fixed deadline for both campaigns. The public
+pages show **confirmed** at 120 and **unsuccessful** at 119 after reload.
 
 ## Workstreams and parallel starters
 

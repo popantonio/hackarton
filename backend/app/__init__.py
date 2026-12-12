@@ -1,1 +1,1 @@
-"""Hackarton backend."""
+"""AI, Please! backend."""

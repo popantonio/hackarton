@@ -23,6 +23,7 @@ line breaks and double any quotes inside a quoted field.
 | `source_type` | Yes | `comment` or `livestream_chat`. A file can mix both. |
 | `text` | Yes | A nonblank fan message. |
 | `timestamp` | No | An ISO 8601 date or date-time. Leave blank or omit the column if unknown. |
+| `author_hash` | No | A pseudonymous author ID of exactly 64 lowercase hexadecimal characters (`0–9`, `a–f`). Leave the field empty or omit the column if unknown. |
 
 ```csv
 source_type,text,timestamp
@@ -43,7 +44,9 @@ personal information.
 
 An upload returns `accepted`, `skipped` and an `errors` array with the starting
 physical line number and reason for each skipped record. Unsupported sources,
-blank or contact-only messages and extra fields are skipped. Invalid UTF-8,
+blank or contact-only messages and extra fields are skipped. The importer
+also skips rows with malformed author hashes, including values padded with
+whitespace. Invalid UTF-8,
 missing required headers, duplicate headers, broken quoting or zero usable rows
 reject the file. A rejected file has no upload ID. When all rows are skipped,
 the error includes the row report.
@@ -78,8 +81,9 @@ Each upload starts with `permission: null`. A grant records the first
 `granted_by` organizer ID and `granted_at` UTC timestamp. Generation checks
 every ID in the workspace, rejects repeated IDs and requires permission for
 all inputs. SQLite stores only cleaned messages, import reports, permission
-records, panels and their input links. Deleting an upload removes its report,
-permission and messages, and **every complete panel** that used it in one
+records, panels and their input links. An author hash stays with its message
+in SQLite. Deleting an upload removes its report, permission, messages and
+their author hashes, and **every complete panel** that used it in one
 transaction. The receipt lists deleted panel IDs and counts of messages and
 personas. Generate again from any remaining permitted uploads. The operation
 covers this database. Source CSVs, backups and separately exported results

@@ -17,6 +17,6 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
-    expect(page.querySelector('.brand')?.textContent).toContain('Hackarton');
+    expect(page.querySelector('.brand')?.textContent).toContain('AI, Please!');
   });
 });

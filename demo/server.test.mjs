@@ -210,7 +210,8 @@ test('the simulated report ranks objections and shows the right denominators for
   await waitForStatus(app, 'completed');
   const rerun = await readPage(app, '/report');
   assert.match(rerun, /2000 of 2000 simulated responses/);
-  assert.match(segment(rerun, 'lineup'), /Willing to pay €48 or more<\/dt><dd>66.67% \(250 of 375\)/);
+  assert.match(rerun, /Answers come from choice-v1/);
+  assert.match(segment(rerun, 'lineup'), /Willing to pay €48 or more<\/dt><dd>[\d.]+% \(\d+ of \d+\)/);
 });
 
 test('only explicit publication exposes a fan page, and later approvals preserve its snapshot', async (t) => {

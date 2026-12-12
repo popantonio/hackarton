@@ -24,12 +24,21 @@ function segmentCard(segment, price) {
     <h3>Ranked objections</h3>${objections(segment)}`);
 }
 
+const models = {
+  'choice-v1': 'Answers come from choice-v1, an uncalibrated model. Each persona has an assumed budget around €60 that drops for streams and value fans and rises for lineup fans when a headliner is named. Treat the results as directional.',
+  fixture: 'Fixture runs replay sample answers and ignore the offer.',
+};
+
+function modelNote(provider) {
+  return escape(models[provider] ?? `Answers come from ${provider}.`);
+}
+
 export function reportScreen({ scenario }) {
   if (scenario.status !== 'completed') return card('Report unavailable', '<p>Complete a scenario to review its results.</p>');
   const { report, offer } = scenario;
   const segments = report.segments.map((row) => segmentCard(row, offer.price_eur));
   return overview(scenario) + '<div class="explore">' + comparison(report) + prediction(report, offer.price_eur) + '</div>' +
-    '<div class="detail-title"><h2>Inside the segments</h2><p>Fixture runs replay sample answers. Price metrics use only stated amounts.</p></div>' +
+    `<div class="detail-title"><h2>Inside the segments</h2><p>${modelNote(report.provider)} Price metrics use only stated amounts.</p></div>` +
     segments.join('') + card('Campaign approval',
     `<p>Use this scenario and its €${offer.price_eur} asking price for a private campaign.</p>
     ${action(`campaign/draft?run=${scenario.id}`, 'Approve as private draft')}`);

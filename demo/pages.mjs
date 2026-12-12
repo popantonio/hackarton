@@ -1,5 +1,5 @@
 import { concepts, offerName } from './fixtures.mjs';
-import { action, card, escape, next } from './html.mjs';
+import { action, card, escape, next, percent } from './html.mjs';
 import { reportScreen } from './report.mjs';
 import { audienceMix } from './dashboard.mjs';
 
@@ -138,7 +138,7 @@ function metricCells(drafts, read, unit) {
   return drafts.map((draft, index) => {
     const value = read(draft);
     if (value == null) return '<td>Unavailable</td>';
-    const shown = unit === '€' ? `€${value}` : `${value}${unit}`;
+    const shown = unit === '€' ? `€${value}` : unit === '%' ? percent(value) : `${value}${unit}`;
     const delta = index && base != null ? ` <small class="delta">(${signed(value - base)})</small>` : '';
     return `<td>${shown}${delta}</td>`;
   }).join('');

@@ -1,8 +1,8 @@
 import { comparison, overview, prediction } from './dashboard.mjs';
-import { action, card, escape } from './html.mjs';
+import { action, card, escape, percent } from './html.mjs';
 
 function percentage(value, numerator, denominator) {
-  return value == null ? 'Unavailable' : `${value}% (${numerator} of ${denominator})`;
+  return value == null ? 'Unavailable' : `${percent(value)} (${numerator} of ${denominator})`;
 }
 
 function objections({ objections, support_count }) {
@@ -42,7 +42,7 @@ const parts = {
 
 function withRange(value, range) {
   if (value == null) return 'Unavailable';
-  return range ? `${value}% <small>(95% range ${range[0]}–${range[1]})</small>` : `${value}%`;
+  return range ? `${percent(value)} <small>(95% range ${range[0]}–${range[1]})</small>` : percent(value);
 }
 
 export function verdictCard(verdict) {
@@ -64,7 +64,7 @@ export function verdictCard(verdict) {
 
 function bar(value, label) {
   const width = value == null ? 0 : Math.max(0, Math.min(100, value));
-  return `<div class="track" title="${label}"><i style="width:${width}%"></i></div><b>${value == null ? '–' : value + '%'}</b>`;
+  return `<div class="track" title="${label}"><i style="width:${width}%"></i></div><b>${value == null ? '–' : percent(value)}</b>`;
 }
 
 export function leversCard(levers) {
@@ -82,7 +82,7 @@ export function leversCard(levers) {
 
 export function reactionsCard(reactions) {
   if (!reactions?.length) return '';
-  const items = reactions.map((group) => `<li><strong>${group.favorable_pct}%</strong> <span>${escape(group.text)}</span></li>`).join('');
+  const items = reactions.map((group) => `<li><strong>${percent(group.favorable_pct)}</strong> <span>${escape(group.text)}</span></li>`).join('');
   return `<section class="card reactions"><div class="kicker"><i></i> Fan types</div><h2>How each kind of fan reacts</h2>
     <ul>${items}</ul><small>Groups combine segment, how often the fans commented and the language they wrote in. Each sentence is built from that group's simulated numbers; no fan comment is quoted.</small></section>`;
 }

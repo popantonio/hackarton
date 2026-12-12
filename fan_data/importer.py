@@ -9,6 +9,7 @@ from datetime import datetime
 
 SOURCES = ("comment", "livestream_chat")
 _REQUIRED = ("source_type", "text")
+_AUTHOR = re.compile(r"[0-9a-f]{64}")
 _LINK = re.compile(
     r"(?:https?://|mailto:)\S+|(?<![\w@.-])(?:[\w-]+\.)+[a-z]{2,}\b(?:[/?#]\S*)?",
     re.I,
@@ -27,6 +28,8 @@ class Message:
     source_type: str
     text: str
     timestamp: str | None
+    # A salted HMAC-SHA256 of the platform author ID, never the ID itself.
+    author_hash: str | None = None
 
 
 @dataclass
@@ -89,10 +92,13 @@ def _parse_row(headers: list[str], row: list[str]) -> Message | str:
     source = fields.get("source_type", "").strip()
     if source not in SOURCES:
         return "Use comment or livestream_chat for source_type."
+    author = fields.get("author_hash", "").strip() or None
+    if author is not None and not _AUTHOR.fullmatch(author):
+        return "Use a 64-character lowercase hex author_hash or leave it blank."
     text = _clean(fields.get("text", ""))
     if not text:
         return "Add message text beyond whitespace or contact details."
-    return Message(source, text, _timestamp(fields.get("timestamp", "")))
+    return Message(source, text, _timestamp(fields.get("timestamp", "")), author)
 
 
 def _read_csv(stream: io.StringIO) -> ImportResult:

@@ -44,6 +44,16 @@ class StoreTests(unittest.TestCase):
         messages = json.loads(self.rows("SELECT messages FROM uploads")[0][0])
         self.assertEqual(messages[0]["text"], "HiddenMarker budget")
 
+    def test_author_hashes_are_stored_with_messages_and_deleted_with_the_upload(self):
+        author = "cd" * 32
+        uid = self.permitted(f"source_type,text,author_hash\ncomment,Hi,{author}\n".encode())
+        self.assertIn(author.encode(), self.path.read_bytes())
+        result = self.store.generate([uid], seed=1)
+        self.assertNotIn(author, json.dumps(result["panel"]))
+        self.store.delete_upload(uid)
+        self.assertEqual(self.rows("SELECT * FROM uploads"), [])
+        self.assertNotIn(author.encode(), self.path.read_bytes())
+
     def test_permission_is_persistent_per_upload_and_records_the_first_organizer(self):
         first = self.permitted(COMMENTS)
         second = self.store.upload(CHAT)["upload_id"]

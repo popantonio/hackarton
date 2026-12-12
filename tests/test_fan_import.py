@@ -20,6 +20,24 @@ class ImportTests(unittest.TestCase):
                 self.assertTrue(any("," in m.text for m in result.messages))
                 self.assertTrue(any(m.timestamp is None for m in result.messages))
 
+    def test_an_optional_author_hash_is_kept_and_checked(self):
+        author = "ab" * 32
+        data = (
+            "source_type,text,author_hash\n"
+            f"comment,First,{author}\n"
+            "comment,No author,\n"
+            "comment,Raw handle,UCabcdefghijklmnopqrstuv\n"
+            f"comment,Upper,{author.upper()}\n"
+        )
+        result = import_csv(data.encode())
+        self.assertEqual(result.messages, [
+            Message("comment", "First", None, author),
+            Message("comment", "No author", None),
+        ])
+        self.assertEqual([e["line"] for e in result.errors], [4, 5])
+        self.assertTrue(all("author_hash" in e["reason"] for e in result.errors))
+        self.assertNotIn("UCabc", json.dumps(result.report))
+
     def test_bom_quoted_multiline_fields_and_physical_error_lines(self):
         data = (
             '\ufefftext,source_type,ignored\r\n'

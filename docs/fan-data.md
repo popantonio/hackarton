@@ -23,6 +23,7 @@ line breaks and double any quotes inside a quoted field.
 | `source_type` | Yes | `comment` or `livestream_chat`. A file can mix both. |
 | `text` | Yes | A nonblank fan message. |
 | `timestamp` | No | An ISO 8601 date or date-time. Leave blank or omit the column if unknown. |
+| `author_hash` | No | A 64-character lowercase hex HMAC-SHA256 of the platform author ID, keyed by a secret salt. Groups repeat commenters without identifying them. Leave blank or omit the column if unknown. |
 
 ```csv
 source_type,text,timestamp
@@ -43,7 +44,8 @@ personal information.
 
 An upload returns `accepted`, `skipped` and an `errors` array with the starting
 physical line number and reason for each skipped record. Unsupported sources,
-blank or contact-only messages and extra fields are skipped. Invalid UTF-8,
+blank or contact-only messages, extra fields and malformed `author_hash`
+values are skipped. Never put a name, handle or channel ID in `author_hash`. Invalid UTF-8,
 missing required headers, duplicate headers, broken quoting or zero usable rows
 reject the file. A rejected file has no upload ID. When all rows are skipped,
 the error includes the row report.

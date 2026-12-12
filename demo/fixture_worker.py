@@ -44,7 +44,11 @@ def import_audience(files, profile_id=None):
         errors.extend(diagnostics(result.errors, filename))
     report = {"accepted": len(messages), "skipped": skipped, "errors": errors[:20]}
     profile = festival(profile_id)
-    return {"report": report, "panel": build_panel(messages, seed=42, profiles=[profile] if profile else None)}
+    try:
+        panel = build_panel(messages, seed=42, profiles=[profile] if profile else None)
+    except UploadError as error:
+        return {"report": dict(report, error=str(error))}
+    return {"report": report, "panel": panel}
 
 
 def panel_answers(panel, examples, run_id):

@@ -84,7 +84,8 @@ class ChatProvider:
     def respond(self, run_id: str, scenario: Scenario, batch: list[Persona]) -> list[dict]:
         data = {
             "run_id": run_id, "scenario": asdict(scenario),
-            "personas": [asdict(person) for person in batch],
+            # Version 1 personas have no traits; leave the key out rather than send null.
+            "personas": [{k: v for k, v in asdict(person).items() if v is not None} for person in batch],
         }
         body = json.dumps({
             "model": self._model,

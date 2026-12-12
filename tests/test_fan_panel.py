@@ -17,7 +17,8 @@ class PanelTests(unittest.TestCase):
 
     def test_demo_records_provenance_and_draws_from_each_profile(self):
         panel = build_panel(self.messages, seed=7)
-        self.assertEqual(panel["weight_basis"], "accepted_messages")
+        self.assertEqual(panel["weight_basis"], "authors")
+        self.assertEqual(panel["panel_version"], 2)
         self.assertEqual(panel["sample_size"], 20)
         self.assertEqual(panel["source_counts"], {"comment": 12, "livestream_chat": 8})
         personas = panel["personas"]

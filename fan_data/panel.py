@@ -9,9 +9,15 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .importer import SOURCES, Message, import_csv, require_fresh
-from .signals import FOCUS_RULES, topic
+from .signals import FOCUS_RULES, artists, interests, language, price_sentiment, topic
 
 PANEL_SIZE = 2_000
+PANEL_VERSION = 2
+LANGUAGES = ("ro", "en", "mixed", "unknown")
+ENGAGEMENT = ("casual", "repeat", "superfan")
+PRICE_SENSITIVITY = ("low", "medium", "high", "unknown")
+_SEGMENT_ORDER = (*FOCUS_RULES, "general")
+_LANGUAGE_NAMES = {"ro": "writes in Romanian", "en": "writes in English", "mixed": "mixes Romanian and English"}
 
 # First matching focus wins. Never use free-form text as a label or attribute.
 # Romanian and English rules live in signals.FOCUS_RULES.
@@ -53,22 +59,88 @@ def _segment_sizes(groups: dict[str, list], total: int) -> dict[str, int]:
     return sizes
 
 
-def _segments(messages: list[Message]) -> list[dict]:
-    groups = defaultdict(list)
-    for message in messages:
-        segment, focus = _topic(message.text)
-        attributes = Attributes(focus, _expression(message.text))
-        groups[segment].append((message, attributes))
+def _engagement(count: int) -> str:
+    return "casual" if count == 1 else "repeat" if count <= 4 else "superfan"
 
-    sizes = _segment_sizes(groups, len(messages))
+
+def _price_sensitivity(texts: list[str]) -> str:
+    moods = {price_sentiment(text) for text in texts}
+    if "high" in moods:
+        return "high"
+    if "low" in moods:
+        return "low"
+    return "medium" if any("pricing" in interests(text) for text in texts) else "unknown"
+
+
+def _summary(traits: dict) -> str:
+    parts = [f"{traits['engagement_level'].capitalize()} fan"]
+    if traits["language"] in _LANGUAGE_NAMES:
+        parts.append(_LANGUAGE_NAMES[traits["language"]])
+    if traits["core_interests"]:
+        parts.append("interested in " + ", ".join(i.replace("_", " ") for i in traits["core_interests"][:3]))
+    if traits["mentioned_artists"]:
+        parts.append("mentions " + ", ".join(traits["mentioned_artists"][:3]))
+    if traits["price_sensitivity"] in ("low", "high"):
+        parts.append(f"{traits['price_sensitivity']} price sensitivity")
+    return " · ".join(parts)
+
+
+def _author_topic(text: str, profiles: list[dict]) -> tuple[str, str]:
+    """A message naming a festival artist is about the lineup even without lineup keywords."""
+    segment, focus = _topic(text)
+    if segment == "general" and profiles and artists(text, profiles):
+        return "lineup", "artists"
+    return segment, focus
+
+
+def _author(messages: list[Message], profiles: list[dict]) -> dict:
+    """Summarize one author from their own messages only. No text leaves this function."""
+    topics = [_author_topic(m.text, profiles) for m in messages]
+    votes = Counter(segment for segment, _ in topics)
+    segment = max(_SEGMENT_ORDER, key=lambda name: (votes[name], -_SEGMENT_ORDER.index(name)))
+    observed = Counter(
+        Attributes(focus, _expression(m.text))
+        for m, (seg, focus) in zip(messages, topics) if seg == segment
+    )
+    texts = [m.text for m in messages]
+    joined = "\n".join(texts)
+    named = artists(joined, profiles) if profiles else []
+    traits = {
+        "language": language(joined),
+        "engagement_level": _engagement(len(messages)),
+        "mentioned_artists": named,
+        "core_interests": sorted({i for text in texts for i in interests(text)}),
+        "price_sensitivity": _price_sensitivity(texts),
+    }
+    traits["evidence_summary"] = _summary(traits)
+    return {"segment": segment, "attributes": max(sorted(observed), key=observed.get),
+            "messages": messages, "traits": traits}
+
+
+def _authors(messages: list[Message], profiles: list[dict]) -> list[dict]:
+    """Group messages by author hash. Messages without one each count as their own author."""
+    groups: dict[object, list[Message]] = {}
+    for index, message in enumerate(messages):
+        groups.setdefault(message.author_hash or index, []).append(message)
+    return [_author(group, profiles) for group in groups.values()]
+
+
+def _segments(authors: list[dict]) -> list[dict]:
+    groups = defaultdict(list)
+    for author in authors:
+        groups[author["segment"]].append(author)
+
+    sizes = _segment_sizes(groups, len(authors))
     segments = []
     for name, rows in sorted(groups.items()):
-        observed = Counter(attributes for _, attributes in rows)
+        observed = Counter(author["attributes"] for author in rows)
+        messages = [m for author in rows for m in author["messages"]]
         segments.append({
             "segment_id": name,
-            "message_count": len(rows),
-            "source_counts": _source_counts([m for m, _ in rows]),
-            "weight": len(rows) / len(messages),
+            "author_count": len(rows),
+            "message_count": len(messages),
+            "source_counts": _source_counts(messages),
+            "weight": len(rows) / len(authors),
             "persona_count": sizes[name],
             "profile": [
                 {"attributes": asdict(attrs), "count": count}
@@ -78,10 +150,19 @@ def _segments(messages: list[Message]) -> list[dict]:
     return segments
 
 
-def _sample(segments: list[dict], seed: int) -> list[dict]:
+def _sample(segments: list[dict], authors: list[dict], seed: int) -> list[dict]:
     rng = random.Random(seed)
+    # A separate stream picks which real author backs each persona, so attribute draws stay stable.
+    picker = random.Random(f"authors:{seed}")
+    backing = defaultdict(list)
+    for author in authors:
+        backing[(author["segment"], author["attributes"])].append(author["traits"])
+    for candidates in backing.values():
+        candidates.sort(key=lambda traits: json.dumps(traits, sort_keys=True))
     # Give equivalent panels a stable namespace, independent of upload IDs.
-    metadata = json.dumps([seed, segments], sort_keys=True).encode()
+    # author_count is left out so panels without author hashes keep their version 1 IDs.
+    stable = [{k: v for k, v in segment.items() if k != "author_count"} for segment in segments]
+    metadata = json.dumps([seed, stable], sort_keys=True).encode()
     namespace = hashlib.sha256(metadata).hexdigest()[:16]
     personas: list[dict] = []
     for segment in segments:
@@ -92,32 +173,46 @@ def _sample(segments: list[dict], seed: int) -> list[dict]:
             k=segment["persona_count"],
         )
         for attributes in draws:
+            key = (segment["segment_id"], Attributes(**attributes))
+            traits = picker.choice(backing[key])
             personas.append({
                 "persona_id": f"syn_{namespace}_{len(personas) + 1:04d}",
                 "segment_id": segment["segment_id"],
                 "attributes": attributes.copy(),
+                "traits": {**traits, "mentioned_artists": list(traits["mentioned_artists"]),
+                           "core_interests": list(traits["core_interests"])},
             })
     rng.shuffle(personas)
     return personas
 
 
-def build_panel(messages: Iterable[Message], *, seed: int) -> dict:
-    """Construct a panel from normalized messages. Pilot callers use AudienceStore."""
+def build_panel(messages: Iterable[Message], *, seed: int, profiles: list[dict] | None = None) -> dict:
+    """Construct a panel with one evidence-based author per persona draw.
+
+    Messages sharing an author_hash form one author. Artists are matched against the given
+    festival profiles, or all bundled profiles. Pilot callers use AudienceStore.
+    """
     sample = list(messages)
     if not sample:
         raise ValueError("Import at least one usable message before generation.")
     if type(seed) is not int:
         raise ValueError("Use an integer seed.")
     require_fresh(sample)
-    segments = _segments(sample)
+    if profiles is None:
+        from .profiles import load_profiles
+        profiles = load_profiles()
+    authors = _authors(sample, profiles)
+    segments = _segments(authors)
     return {
+        "panel_version": PANEL_VERSION,
         "seed": seed,
-        "weight_basis": "accepted_messages",
+        "weight_basis": "authors",
         "sample_size": len(sample),
+        "author_count": len(authors),
         "source_counts": _source_counts(sample),
         "persona_count": PANEL_SIZE,
         "segments": segments,
-        "personas": _sample(segments, seed),
+        "personas": _sample(segments, authors, seed),
     }
 
 

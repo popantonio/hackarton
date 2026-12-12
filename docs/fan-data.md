@@ -114,16 +114,20 @@ IDs as `NotFoundError` and absent permission as `PermissionError`.
 Pilot results wrap `panel` with a storage-specific `panel_id` and sorted
 `upload_ids`. Send only the synthetic panel to the simulation workstream.
 
-The panel reports `seed`, `sample_size`, `source_counts`, `weight_basis`,
-`persona_count`, `segments` and `personas`. Each accepted message contributes
-once. Romanian and English keyword rules in `fan_data.signals` assign its
-first matching focus in the order value, access, lineup and experience. They
-ignore case and diacritics, so `Prețul` and `pretul` match the same rule. Unmatched text goes to general.
-Each segment profile counts observed pairs of focus and expression
-(question, exclamation or statement). The sampler draws those pairs with
-replacement in proportion to their counts. No fan text enters the panel.
+The panel reports `panel_version` (2), `seed`, `sample_size`, `author_count`,
+`source_counts`, `weight_basis` (`authors`), `persona_count`, `segments` and
+`personas`. Messages that share an `author_hash` form one author. Each message
+without a hash counts as its own author, so the sample CSVs give 20 authors.
 
-| Demo segment ID | Comments | Chat | Message weight | Synthetic personas |
+Romanian and English keyword rules in `fan_data.signals` give each message its
+first matching focus in the order value, access, lineup and experience. They
+ignore case and diacritics, so `Prețul` and `pretul` match the same rule. A
+message that names a festival-profile artist but no other topic counts as
+lineup. Unmatched text goes to general. Each author belongs to the segment most
+of their messages fall in, with ties broken in that order, and takes the most
+common focus and expression (question, exclamation or statement) within it.
+
+| Demo segment ID | Comments | Chat | Author weight | Synthetic personas |
 | --- | ---: | ---: | ---: | ---: |
 | `access` | 3 | 1 | 20% | 400 |
 | `experience` | 2 | 2 | 20% | 400 |
@@ -131,15 +135,32 @@ replacement in proportion to their counts. No fan text enters the panel.
 | `lineup` | 3 | 3 | 30% | 600 |
 | `value` | 3 | 1 | 20% | 400 |
 
-For each `segment_id`, `weight` is `message_count / sample_size`.
-It represents the observed mix of accepted comments and chat messages.
-Repeated messages count separately, so these proportions cannot estimate
-unique fans or market share. The largest fractional remainders receive any
-remaining persona slots, breaking ties by segment ID. Each persona carries a
-synthetic `persona_id`, its `segment_id` and a sampled `attributes` object.
-Equivalent profiles and the same integer seed reproduce the same ordered
-panel, independent of input order or database IDs. Key simulation responses
-by run and persona since persona IDs can recur across runs.
+For each `segment_id`, `weight` is `author_count` divided by the panel's
+`author_count`. Without author hashes, repeated messages count separately, so
+these proportions cannot estimate unique fans or market share. The largest
+fractional remainders receive any remaining persona slots, breaking ties by
+segment ID. Each segment profile counts its authors' focus and expression
+pairs, and the sampler draws those pairs with replacement in proportion to
+their counts. A separately seeded draw then picks one real author with that
+pair, whose `traits` the persona carries.
+
+| Trait | Values, all from that author's own messages |
+| --- | --- |
+| `language` | `ro`, `en`, `mixed` or `unknown` |
+| `engagement_level` | `casual` for 1 message, `repeat` for 2 to 4, `superfan` for 5 or more |
+| `mentioned_artists` | Festival-profile artists the author named |
+| `core_interests` | Interests from [Fan signals](#fan-signals) |
+| `price_sensitivity` | `high` after any price complaint, `low` after a willing remark and no complaint, `medium` when price came up without either, otherwise `unknown` |
+| `evidence_summary` | A templated line such as `Repeat fan · writes in Romanian · mentions Future · high price sensitivity` |
+
+No fan text, author hash, age, location or income enters the panel. Pass
+`profiles=[profile]` to `build_panel` to match one festival's artists; the
+default uses every bundled profile. Each persona carries a synthetic
+`persona_id`, its `segment_id`, a sampled `attributes` object and `traits`.
+Panels without author hashes keep the same persona IDs and attributes as
+version 1. Equivalent inputs and the same integer seed reproduce the same
+ordered panel, independent of input order or database IDs. Key simulation
+responses by run and persona since persona IDs can recur across runs.
 
 ## Festival profiles
 

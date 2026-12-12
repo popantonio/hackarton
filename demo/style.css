@@ -46,6 +46,13 @@ button:disabled { opacity:.63; cursor:default; }
 .entry input { background:#15161a; color:var(--white); border:1px solid #505059; padding:10px; border-radius:6px; width:100%; min-width:0; }
 .entry input::file-selector-button { background:#3a3843; color:white; border:0; border-radius:4px; padding:6px; margin-right:10px; }
 .entry button { justify-self:start; }
+.entry textarea { background:#15161a; color:var(--white); border:1px solid #505059; padding:10px; border-radius:6px; width:100%; min-width:0; font:inherit; resize:vertical; }
+.form-actions { display:flex; flex-wrap:wrap; gap:10px; }
+button.secondary { background:transparent; color:var(--white); border:1px solid #505059; }
+.understood { border:1px solid #505059; border-radius:6px; padding:12px 14px; display:grid; gap:6px; }
+.understood dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 12px; margin:0; }
+.understood dt { color:#b9b7c4; }
+.understood dd { margin:0; }
 small { display:block; font-size:13px; }
 details { margin-top:18px; }
 summary { cursor:pointer; color:var(--purple); }

@@ -10,6 +10,7 @@ from pathlib import Path
 from fan_data.importer import UploadError, import_csv
 from fan_data.panel import build_panel
 from simulation import Scenario, SimulationRun
+from simulation import announcement
 from simulation.demo import FixtureProvider
 from simulation.providers import ChoiceModel
 
@@ -84,11 +85,26 @@ def seed():
     }
 
 
+def announce():
+    """Parse a draft announcement and build its offer, or explain what is missing."""
+    request = json.load(sys.stdin)
+    text = request.get("text") or ""
+    result = {"understood": announcement.parse(text), "offer": None, "error": None}
+    try:
+        offer = announcement.offer(text, price_eur=request.get("price_eur"),
+                                   headliner=request.get("headliner"), concept=request.get("concept"))
+        Scenario(**offer)
+        result["offer"] = offer
+    except ValueError as error:
+        result["error"] = str(error)
+    return result
+
+
 def upload():
     files = json.load(sys.stdin)
     return import_audience((file["name"], base64.b64decode(file["data"])) for file in files)
 
 
 if __name__ == "__main__":
-    operations = {"seed": seed, "upload": upload, "scenario": lambda: simulate(json.load(sys.stdin))}
+    operations = {"seed": seed, "upload": upload, "announce": announce, "scenario": lambda: simulate(json.load(sys.stdin))}
     print(json.dumps(operations[sys.argv[1]]()))

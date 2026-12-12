@@ -21,8 +21,10 @@ address printed in the terminal.
    a 2,000-persona panel with seed 42. The page shows accepted and skipped counts
    and identifies the file and line for skipped rows. A rejected selection leaves
    the previous audience active.
-2. On **Scenario**, enter a headliner, event concept, or both, and a positive
-   EUR ticket price. Select **Run scenario**, then **Check run status** while
+2. On **Scenario**, paste an announcement draft in Romanian or English, or
+   enter a headliner, event concept, or both, and a positive EUR ticket price.
+   **Check announcement** shows the artists, prices (lei converted to EUR) and
+   announcement type it found. Select **Run scenario**, then **Check run status** while
    pending. The `choice-v1` model answers for every persona in the uploaded
    panel, so a higher price lowers support and a named headliner raises what
    lineup fans would pay. Its coefficients are assumptions; see the

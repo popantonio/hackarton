@@ -43,7 +43,16 @@ if result["status"] == "failed":
     result = run.execute()  # retry the unresolved personas in this run
 ```
 
-Provide a nonblank headliner, concept or both. The price is a positive EUR
+Provide a nonblank headliner, concept or both. `Scenario` also takes an optional
+`announcement_text` of up to 2,000 characters. Build an offer from a draft with
+`simulation.announcement.offer(text, price_eur=None, headliner=None, concept=None)`.
+It matches artists and aliases from the [festival profiles](fan-data.md#festival-profiles)
+ignoring case and diacritics, reads prices in EUR or lei, converts lei with the
+profile rate, and uses the lowest price mentioned. The first named artist becomes
+the headliner, and the first line becomes the concept when no artist is named.
+Typed fields win. `parse(text)` returns the `artists`, `prices`, `price_eur` and
+`type` (`full_drop`, `lineup`, `pricing` or `concept`) for display. Campaign drafts
+receive only the headliner, concept and price. The price is a positive EUR
 number with at most two decimal places. Each submission creates a fresh run ID.
 Only the static example uses a fixed ID. Keep the run in its private workspace
 and call `report()` for progress while a worker executes it. State lives in

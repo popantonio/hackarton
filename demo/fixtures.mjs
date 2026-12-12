@@ -44,7 +44,9 @@ export function createWorkspace({ id, clock, execute = simulate, campaigns }) {
     const approved = scenario;
     const deadline = new Date(clock());
     deadline.setUTCDate(deadline.getUTCDate() + 7);
-    const request = { run_id: approved.id, scenario: approved.report.scenario, target: 120, deadline: deadline.toISOString() };
+    // Campaigns snapshot the offer itself; the announcement draft stays in the organizer workspace.
+    const { headliner, concept, price_eur } = approved.report.scenario;
+    const request = { run_id: approved.id, scenario: { headliner, concept, price_eur }, target: 120, deadline: deadline.toISOString() };
     await save(async () => ({ ...await campaigns.createDraft(request), uploadName: approved.upload.name }));
     emailPreview = null;
   }

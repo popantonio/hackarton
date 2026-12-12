@@ -29,7 +29,7 @@ class VerificationTests(unittest.TestCase):
         self.slug = self.publish(target=2)
 
     def publish(self, target):
-        body = {"scenario": {"id": "s", "concept": "Open Air", "price_eur": 35}, "target": target,
+        body = {"run_id": "fixture-v1", "scenario": {"concept": "Open Air", "price_eur": 35}, "target": target,
                 "deadline": DEADLINE.isoformat()}
         draft = self.client.post("/api/campaigns", json=body).json()
         return self.client.post(f"/api/campaigns/{draft['id']}/publish").json()["public_slug"]

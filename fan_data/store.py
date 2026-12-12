@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from .importer import Message, import_csv
+from .importer import Message, date_legacy_collection, import_csv
 from .panel import build_panel
 
 _SCHEMA = """
@@ -48,7 +48,17 @@ def _stored_message(message: Message) -> dict:
     fields = asdict(message)
     if message.author_hash is None:
         del fields["author_hash"]
+        if message.collected_at is None:
+            del fields["collected_at"]
     return fields
+
+
+def _restore_messages(data: str) -> list[Message]:
+    rows = json.loads(data)
+    messages = [Message(**fields) for fields in rows]
+    if all("collected_at" not in fields for fields in rows):
+        return date_legacy_collection(messages)
+    return messages
 
 
 class AudienceStore:
@@ -112,7 +122,7 @@ class AudienceStore:
             "SELECT messages FROM uploads WHERE workspace_id = ? AND upload_id = ?",
             (self._workspace, upload_id),
         ).fetchone()
-        return [Message(**values) for values in json.loads(row["messages"])]
+        return _restore_messages(row["messages"])
 
     def generate(self, upload_ids: list[str], *, seed: int) -> dict:
         if not upload_ids or len(set(upload_ids)) != len(upload_ids):

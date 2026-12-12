@@ -14,7 +14,7 @@ from .settings import Settings
 def create_app(settings: Settings | None = None, *, clock: Clock = utc_now) -> FastAPI:
     settings = settings or Settings.from_env()
     settings.check()
-    app = FastAPI(title="Hackarton API")
+    app = FastAPI(title="AI, Please! API")
     app.state.settings = settings
     app.state.clock = clock
 

@@ -1,23 +1,29 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { concepts, createWorkspace, uploads } from './fixtures.mjs';
+import { concepts, createWorkspace } from './fixtures.mjs';
+import { FormError, submitScenario, uploadFile } from './forms.mjs';
 import { renderPage } from './pages.mjs';
 
 const stylesheet = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
 
 function fixtureActions(workspace) {
-  const { upload, scenario, campaign } = workspace.read();
+  const { upload, scenario, campaign, samples } = workspace.read();
   const actions = new Map([
-    ['/campaign/draft', { query: `run=${scenario.id}`, run: () => workspace.approveDraft() }],
+    ['/upload/file', { run: (req) => uploadFile(req, workspace) }],
+    ['/scenario/run', { query: `upload=${upload.id}`, run: (req) => submitScenario(req, workspace, upload.id) }],
+    ['/campaign/draft', { query: `run=${scenario.id}`, run: () => {
+      if (scenario.status !== 'completed') throw new FormError('Only a completed run can be approved.', 409);
+      workspace.approveDraft();
+    } }],
     ['/campaign/email-preview', { query: `run=${campaign.scenario.id}`, run: () => workspace.previewEmail() }],
   ]);
-  for (const sample of uploads) {
+  for (const sample of samples) {
     actions.set(`/upload/${sample.id}`, { run: () => workspace.loadUpload(sample) });
   }
   for (const concept of concepts) {
     actions.set(`/scenario/${concept.id}`, {
-      query: `upload=${upload.id}`, run: () => workspace.runScenario(concept),
+      query: `upload=${upload.id}`, run: () => workspace.runScenario({ concept: concept.name, price_eur: concept.priceEur }),
     });
   }
   return actions;
@@ -39,7 +45,7 @@ function showPage(path, res, workspace) {
     .end(renderPage(path.slice(1), workspace.read()));
 }
 
-function applyAction(req, res, workspace) {
+async function applyAction(req, res, workspace) {
   const origin = req.headers.origin;
   if (origin && origin !== `http://${req.headers.host}`) {
     return res.writeHead(403).end('Only local workspace actions are allowed');
@@ -50,8 +56,15 @@ function applyAction(req, res, workspace) {
   if (query !== action.query) {
     return res.writeHead(409).end('Workspace changed. Go back and reload the screen to try again.');
   }
-  action.run();
-  redirect(res, path.slice(0, path.lastIndexOf('/')));
+  const destination = path.slice(0, path.lastIndexOf('/'));
+  try {
+    await action.run(req);
+    redirect(res, destination);
+  } catch (error) {
+    const problem = error instanceof FormError ? error : new FormError('The fixture service is unavailable. Try again.', 503);
+    res.writeHead(problem.status, { 'Content-Type': 'text/html; charset=utf-8' })
+      .end(renderPage(destination.slice(1), workspace.read(), { error: problem.message, ...problem.details }));
+  }
 }
 
 export function createDemoServer(workspace = createWorkspace()) {

@@ -23,8 +23,7 @@ def upload_samples(page, workspace):
 
 
 def review_offer(page, concept):
-    page.get_by_label("Event concept").fill(concept)
-    page.get_by_label("Ticket price (EUR)").fill("48")
+    page.get_by_label("Announcement draft").fill(f"{concept}\nTickets 48€")
     page.get_by_role("button", name="Run scenario").click()
     refresh = page.get_by_role("link", name="Check run status")
     until = monotonic() + 15

@@ -108,13 +108,13 @@ test('two organizers upload and review their own data and only the owner can pub
   assert.doesNotMatch(await readPage(bob, '/upload?workspace=demo'), /alice\.csv/);
 
   const run = formAction(await readPage(alice, '/scenario'), '/scenario/run');
-  const offer = new URLSearchParams({ concept: 'Alice live', price_eur: '45' });
+  const offer = new URLSearchParams({ announcement: 'Alice beach day. Tickets 45€' });
   assert.equal((await bob.submit(run, offer)).status, 409);
   assert.equal((await alice.submit(run, offer)).status, 303);
   await waitForStatus(alice, 'completed');
   const approval = formAction(await readPage(alice, '/report'), '/campaign/draft');
   const bobReport = await readPage(bob, '/report');
-  assert.doesNotMatch(bobReport, /Alice live|alice\.csv/);
+  assert.doesNotMatch(bobReport, /Alice beach day|alice\.csv/);
   assert.equal((await bob.submit(approval)).status, 409);
   assert.equal((await bob.submit(formAction(bobReport, '/campaign/draft'))).status, 303);
   assert.equal((await alice.submit(approval)).status, 303);
@@ -126,7 +126,7 @@ test('two organizers upload and review their own data and only the owner can pub
   assert.equal(await readPage(alice, '/campaign'), draft);
   const published = await followAction(alice, draft, publish, '/campaign');
   const [, link] = published.match(/href="(\/c\/[^"]+)"/);
-  assert.match(await readPage(fan, link), /Alice live/);
+  assert.match(await readPage(fan, link), /Alice beach day/);
   assert.match(await readPage(bob, '/campaign'), /Private draft/);
 });
 
@@ -255,7 +255,7 @@ test('only explicit publication exposes a fan page, and later approvals preserve
 
 test('the reservations API receives the reviewed offer and a failed publication leaves its draft private', async (t) => {
   const requests = [];
-  const scenario = { headliner: 'Night Tram', concept: 'Day show', price_eur: 42.75 };
+  const scenario = { headliner: 'Night Tram', concept: null, price_eur: 42.75 };
   const draft = { id: 'api-draft', status: 'draft', scenario: { ...scenario },
     price_eur: 42.75, target: 120, deadline: '2027-01-08T00:00:00.000Z', public_slug: null };
   const replies = [[201, draft], [409, {}], [200, { ...draft, status: 'published', public_slug: 'fan-link' }]];
@@ -273,7 +273,7 @@ test('the reservations API receives the reviewed offer and a failed publication 
   const campaigns = campaignApi(`http://127.0.0.1:${api.address().port}`, 'https://fans.example', token);
   const app = await startDemo(t, { clock: () => new Date('2027-01-01T00:00:00Z'), campaignsFor: () => campaigns });
   const path = formAction(await readPage(app, '/scenario'), '/scenario/run');
-  assert.equal((await app.submit(path, new URLSearchParams(scenario))).status, 303);
+  assert.equal((await app.submit(path, new URLSearchParams({ announcement: 'Night Tram headlines a day show. Tickets 42.75€' }))).status, 303);
   await waitForStatus(app, 'completed');
   const report = await readPage(app, '/report');
   draft.run_id = formAction(report, '/campaign/draft').split('=')[1];
@@ -282,7 +282,7 @@ test('the reservations API receives the reviewed offer and a failed publication 
     run_id: draft.run_id, scenario: draft.scenario, target: draft.target, deadline: draft.deadline,
   }, `Bearer ${token}`]);
   const privatePage = await readPage(app, '/campaign');
-  assert.match(privatePage, /Night Tram · Day show/);
+  assert.match(privatePage, /Night Tram/);
   assert.match(privatePage, /Ticket price<\/dt><dd>€42.75/);
   const publish = formAction(privatePage, '/campaign/publish');
   assert.equal((await app.submit(publish)).status, 409);
@@ -320,10 +320,10 @@ test('both shared CSV exports can be uploaded and the shared simulation fixture 
   }
   const action = formAction(await readPage(app, '/scenario'), '/scenario/run');
   const shared = JSON.parse(await readFile(resolve(pipelineRoot, 'simulation/fixtures/demo.json'), 'utf8'));
-  const form = new URLSearchParams({ ...shared.scenario, price_eur: '42,75' });
+  const form = new URLSearchParams({ announcement: `${shared.scenario.headliner} headlines the ${shared.scenario.concept}. Tickets 42,75€` });
   assert.equal((await app.submit(action, form)).status, 303);
   const completed = await waitForStatus(app, 'completed');
-  assert.ok(completed.includes(`${shared.scenario.headliner} · ${shared.scenario.concept}`));
+  assert.ok(completed.includes(`<h3>${shared.scenario.headliner}</h3>`));
   assert.match(completed, /€42.75 ticket · livestream_chat.csv/);
   assert.match(completed, /2000 of 2000 simulated responses/);
   const report = await readPage(app, '/report');
@@ -360,12 +360,13 @@ test('invalid offers preserve the form and latest run', async (t) => {
   const app = await startDemo(t);
   const initial = await readPage(app, '/scenario');
   const path = formAction(initial, '/scenario/run');
-  for (const [concept, price] of [[' ', '50'], ['Acoustic night', '0'], ['Acoustic night', '1.234']]) {
-    const result = await app.submit(path, new URLSearchParams({ concept, price_eur: price }));
+  for (const [announcement, problem] of [[' ', /Write the announcement/], ['x'.repeat(2001), /Shorten the announcement/]]) {
+    const result = await app.submit(path, new URLSearchParams({ announcement }));
     assert.equal(result.status, 422);
     const page = await result.text();
     assert.match(page, /role="alert"/);
-    assert.ok(page.includes(`value="${price}"`));
+    assert.match(page, problem);
+    assert.ok(page.includes(`>${announcement.trim()}</textarea>`));
   }
   assert.equal(await readPage(app, '/scenario'), initial);
 });
@@ -376,15 +377,15 @@ test('pending and failed runs cannot be approved and late work cannot replace a 
   const app = await startDemo(t, { execute });
   const initialDraft = await readPage(app, '/campaign');
   const path = formAction(await readPage(app, '/scenario'), '/scenario/run');
-  const submit = (values) => app.submit(path, new URLSearchParams({ ...values, price_eur: '0.50' }));
-  assert.equal((await submit({ headliner: 'Night Tram' })).status, 303);
+  const submit = (text) => app.submit(path, new URLSearchParams({ announcement: `${text}. Tickets 0.50€` }));
+  assert.equal((await submit('Night Tram headlines')).status, 303);
   const first = jobs[0].id;
   const pending = await waitForStatus(app, 'pending');
   assert.match(pending, /Check run status/);
   assert.doesNotMatch(pending, /Approve as private draft/);
   assert.doesNotMatch(await readPage(app, '/report'), /Approve as private draft/);
   assert.equal((await app.submit(`/campaign/draft?run=${first}`)).status, 409);
-  assert.equal((await submit({ concept: 'Day show' })).status, 303);
+  assert.equal((await submit('Day show')).status, 303);
   const second = jobs[1].id;
   assert.notEqual(first, second);
   jobs[1].reject(new Error('Fixture unavailable'));
@@ -419,13 +420,25 @@ test('an announcement is checked before running and its campaign receives only t
   assert.equal(check.status, 200);
   const preview = await check.text();
   assert.match(preview, /Understood from the announcement/);
-  assert.match(preview, /<dd>full drop<\/dd><dt>Artists<\/dt><dd>Future, Playboi Carti<\/dd>/);
+  assert.match(preview, /<dd>full drop<\/dd>/);
+  assert.match(preview, /<dt>Headliner<\/dt><dd>Future<\/dd>/);
+  assert.match(preview, /<dt>Artists<\/dt><dd>Future, Playboi Carti<\/dd>/);
   assert.match(preview, /1203 lei \(€224.87\), €398/);
+  assert.match(preview, /€224.87, the lowest price in the text/);
   assert.match(preview, /Costine/);
+  assert.doesNotMatch(preview, /name="headliner"|name="price_eur"|name="concept"/);
 
-  const missing = await app.submit(action, new URLSearchParams({ announcement: 'Concert in aer liber', intent: 'run' }));
-  assert.equal(missing.status, 422);
-  assert.match(await missing.text(), /Add a ticket price/);
+  const raise = await app.submit(action, new URLSearchParams({
+    announcement: 'Travis Scott is coming to Beach, Please!. Prices are going up by 15 euros.', intent: 'check' }));
+  const raised = await raise.text();
+  assert.match(raised, /<dt>Headliner<\/dt><dd>Travis Scott<\/dd>/);
+  assert.match(raised, /Travis Scott <small>\(not in this lineup\)<\/small>/);
+  assert.match(raised, /€197 = current €182 \+ €15/);
+  const plain = await (await app.submit(action, new URLSearchParams({ announcement: 'Concert in aer liber', intent: 'check' }))).text();
+  assert.match(plain, /€182, the current price \(the text names none\)/);
+  const empty = await app.submit(action, new URLSearchParams({ announcement: '', intent: 'run' }));
+  assert.equal(empty.status, 422);
+  assert.match(await empty.text(), /Write the announcement/);
 
   assert.equal((await app.submit(action, new URLSearchParams({ announcement, intent: 'run' }))).status, 303);
   const completed = await waitForStatus(app, 'completed');
@@ -456,9 +469,9 @@ test('choosing a festival shows it everywhere, keeps its own upload and run, and
     assert.match(await readPage(app, screen), /Nebula X at Nibiru 2026/);
   }
   const scenario = await readPage(app, '/scenario');
-  assert.match(scenario, /Artists from Nebula X at Nibiru 2026/);
+  assert.match(scenario, /coming to Nebula X at Nibiru 2026/);
   const action = formAction(scenario, '/scenario/run');
-  assert.equal((await app.submit(action, new URLSearchParams({ concept: 'Techno sunrise', price_eur: '70' }))).status, 303);
+  assert.equal((await app.submit(action, new URLSearchParams({ announcement: 'Techno sunrise. Tickets 70€' }))).status, 303);
   assert.deepEqual(calls, ['nibiru-nebula-x-2026']);
 
   page = await followAction(app, page, '/upload/festival-beach-please-2026', '/upload');
@@ -474,14 +487,12 @@ test('two or three announcement drafts run on the same panel and show side by si
   const one = await app.submit(action, new URLSearchParams({ announcement_0: 'Future vine la mare! Abonament 182€' }));
   assert.equal(one.status, 422);
   assert.match(await one.text(), /Paste at least two announcement drafts/);
-  const missing = await app.submit(action, new URLSearchParams({ announcement_0: 'Future 182€', announcement_1: 'Concert pe plajă' }));
-  assert.equal(missing.status, 422);
-  assert.match(await missing.text(), /Draft B: Add a ticket price/);
+  assert.doesNotMatch(page, /name="price_/);
 
   const drafts = new URLSearchParams({
     announcement_0: 'Future vine la mare! Abonament 182€',
     announcement_1: 'Future vine la mare! Abonament 1.203 lei',
-    announcement_2: 'Concert pe plajă', price_2: '120',
+    announcement_2: 'Concert pe plajă',
   });
   assert.equal((await app.submit(action, drafts)).status, 303);
   let result = await readPage(app, '/compare');
@@ -491,7 +502,7 @@ test('two or three announcement drafts run on the same panel and show side by si
   }
   assert.match(result, /Draft A<small>Future · €182<\/small>/);
   assert.match(result, /Draft B<small>Future · €224.87<\/small>/);
-  assert.match(result, /Draft C<small>Concert pe plaj/);
+  assert.match(result, /Draft C<small>Concert pe plaj.* · €182<\/small>/);
   assert.match(result, /<th scope="row">Favorable support<\/th><td>[\d.]+%<\/td><td>[\d.]+% <small class="delta">\(-[\d.]+\)<\/small>/);
   assert.match(result, /<th scope="row">Verdict<\/th><td><strong>(GO|REVISE|NO-GO)<\/strong>/);
   assert.match(result, /Every draft ran on Festival comments with the same model seed/);

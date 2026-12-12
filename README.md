@@ -24,10 +24,12 @@ address printed in the terminal.
    a 2,000-persona panel with seed 42. The page shows accepted and skipped counts
    and identifies the file and line for skipped rows. A rejected selection leaves
    the previous audience active.
-2. On **Scenario**, paste an announcement draft in Romanian or English, or
-   enter a headliner, event concept, or both, and a positive EUR ticket price.
-   **Check announcement** shows the artists, prices (lei converted to EUR) and
-   announcement type it found. Select **Run scenario**, then **Check run status** while
+2. On **Scenario**, write the announcement draft in Romanian or English. It is
+   the only input. A price can be stated (`1.203 lei`, `182€`), given as a change
+   to the current price (`up by 15 euros`, `20% off`, `se scumpește cu 100 lei`)
+   or left out to keep the current price. **Check announcement** shows the
+   headliner, artists (including ones not in the festival lineup), prices and the
+   ticket price it will use. Select **Run scenario**, then **Check run status** while
    pending. The `choice-v2` model answers for every persona in the uploaded
    panel, so a higher price lowers support, and naming artists that fans
    mentioned raises their support. Its coefficients are assumptions; see the
@@ -37,8 +39,8 @@ address printed in the terminal.
 3. Open **Review simulated report** to see each segment's favorable share,
    ranked objections, median willingness to pay, and share at or above the asking
    price. The report uses the responses from the selected run.
-4. On **Compare**, paste two or three announcement drafts, with a price where
-   the text has none, and select **Compare drafts**. Every draft runs on the
+4. On **Compare**, paste two or three announcement drafts and select
+   **Compare drafts**. Every draft runs on the
    active upload with the same model seed. The table shows each verdict,
    score, favorable support, share willing to pay, median willingness to pay
    and top objections, with differences against draft A.

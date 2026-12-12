@@ -114,8 +114,7 @@ def announce():
     profiles = [profile] if profile else None
     result = {"understood": announcement.parse(text, profiles), "offer": None, "error": None}
     try:
-        offer = announcement.offer(text, price_eur=request.get("price_eur"), profiles=profiles,
-                                   headliner=request.get("headliner"), concept=request.get("concept"))
+        offer = announcement.offer(text, profiles=profiles)
         Scenario(**offer)
         result["offer"] = offer
     except ValueError as error:

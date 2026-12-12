@@ -85,6 +85,24 @@ From `backend/`, start the API and open the interactive reference at <http://127
 
 The API stores data in `backend/data/hackarton.db`. Set `HACKARTON_DATABASE` to use another file. The [campaign contract](docs/campaign-contract.md) describes campaign states, rules and JSON.
 
+## Run the frontend
+
+The fan-facing pages are an Angular app in [`frontend/`](frontend). They need Node.js 20.19 or newer. With the backend running, start the frontend in a second terminal:
+
+```sh
+cd frontend
+npm install
+npm start
+```
+
+The dev server at <http://localhost:4200> forwards `/api` requests to the backend on port 8000. Run the unit tests with `npm test -- --watch=false`.
+
+To try the public campaign page, publish a demo campaign from `backend/` and open the link it prints:
+
+```sh
+.venv/Scripts/python -m app.reservations.demo
+```
+
 ## Import the Beads backlog
 
 Install the [Beads CLI](https://github.com/gastownhall/beads/blob/main/docs/getting-started/installation.md) (`bd`) and clone the private repo. The commands below were tested with Beads 1.0.2 and use the [checked-in backlog](.beads/issues.jsonl).

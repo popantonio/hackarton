@@ -71,5 +71,35 @@ The workspace always comes from the server, never from the request. Until the or
 | `POST /api/campaigns` | `{ "run_id": "...", "scenario": {...}, "target": 120, "deadline": "2027-01-15T18:00:00Z" }` | `201` with the draft. `422` with a reason if a rule is broken. |
 | `GET /api/campaigns` | | The workspace's campaigns, newest first |
 | `GET /api/campaigns/{id}` | | The campaign, or `404` |
+| `POST /api/campaigns/{id}/publish` | | The published campaign with its `public_slug`. Publishing again returns the same campaign. `409` if the deadline has passed. |
+
+## Public API
+
+Anyone with a published campaign's link can use these endpoints. Drafts are never reachable here.
+
+| Method and path | Body | Result |
+| --- | --- | --- |
+| `GET /api/public/campaigns/{slug}` | | The public view below, or `404` |
+| `POST /api/public/campaigns/{slug}/reservations` | `{ "email": "ana@example.com" }` | `202` with a message asking the fan to confirm by email. `409` once the campaign has closed. `422` for an invalid address. |
+
+The public view contains only what fans need. It has no campaign ID, workspace or scenario ID.
+
+```json
+{
+  "slug": "kX3v9QmZ2bLp",
+  "status": "published",
+  "headliner": "The Night Ferries",
+  "concept": "Open Air Sessions",
+  "price_eur": 35.0,
+  "target": 150,
+  "verified_count": 42,
+  "deadline": "2027-01-20T18:00:00Z",
+  "accepting_reservations": true
+}
+```
+
+`verified_count` is the live count of verified reservations, and the final count once the campaign has an outcome.
+
+A reservation request never costs anything and counts only after the fan confirms their email. One inbox reserves once per campaign. Addresses are compared without case and `+tags`, and Gmail addresses also without dots. A repeated request gets the same `202` answer, so the endpoint never reveals whether an address has already reserved.
 
 The full interactive API reference is at <http://127.0.0.1:8000/docs> while the backend is running.

@@ -136,6 +136,41 @@ def find_by_slug(connection: sqlite3.Connection, slug: str, *, now: datetime) ->
     return settle(connection, _campaign(row), now=now) if row else None
 
 
+def progress(connection: sqlite3.Connection, campaign: Campaign) -> int:
+    """Verified reservations so far, or the final count once the campaign has an outcome."""
+    if campaign.verified_count is not None:
+        return campaign.verified_count
+    return verified_count(connection, campaign)
+
+
+class ClosedError(Exception):
+    """The campaign is not accepting reservations."""
+
+
+def request_reservation(
+    connection: sqlite3.Connection, campaign_id: str, *, email: str, contact_email: str, now: datetime
+) -> tuple[str, bool]:
+    """Record a fan's reservation request.
+
+    Returns the reservation ID and whether it is new. A repeated request for
+    the same normalized email returns the existing reservation, so requests
+    can never create a second reservation for one inbox.
+    """
+    with transaction(connection):
+        campaign = _read(connection, campaign_id)
+        if campaign is None or not lifecycle.accepts_reservations(campaign, now=now):
+            raise ClosedError(campaign_id)
+        created = connection.execute(
+            "INSERT INTO reservations (reservation_id, campaign_id, email, contact_email, requested_at) "
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT (campaign_id, email) DO NOTHING",
+            (str(uuid.uuid4()), campaign_id, email, contact_email, to_db_time(now)),
+        ).rowcount == 1
+        reservation_id = connection.execute(
+            "SELECT reservation_id FROM reservations WHERE campaign_id = ? AND email = ?", (campaign_id, email)
+        ).fetchone()[0]
+    return reservation_id, created
+
+
 class CampaignStore:
     """Organizer operations on the campaigns of one workspace."""
 

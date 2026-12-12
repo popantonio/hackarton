@@ -2,6 +2,7 @@
 
 import base64
 import json
+import os
 import sys
 from itertools import cycle
 from pathlib import Path
@@ -10,6 +11,7 @@ from fan_data.importer import UploadError, import_csv
 from fan_data.panel import build_panel
 from simulation import Scenario, SimulationRun
 from simulation.demo import FixtureProvider
+from simulation.providers import ChoiceModel
 
 
 def diagnostics(errors, filename):
@@ -48,13 +50,19 @@ def panel_answers(panel, examples, run_id):
     ]
 
 
-def simulate(request):
+def provider(panel, fixture, run_id, replay):
+    """Answer with the choice model. The seeded example and HACKARTON_SIMULATION=fixture replay fixed answers."""
+    if replay or os.environ.get("HACKARTON_SIMULATION") == "fixture":
+        return FixtureProvider(panel_answers(panel, fixture["responses"], run_id))
+    return ChoiceModel()
+
+
+def simulate(request, replay=False):
     fixture = json.loads(Path("simulation/fixtures/demo.json").read_text(encoding="utf-8"))
     run_id = request["id"]
     panel = request.get("panel", fixture["panel"])
-    responses = panel_answers(panel, fixture["responses"], run_id)
     return SimulationRun(panel, Scenario(**request["offer"]),
-                         FixtureProvider(responses), run_id=run_id).execute()
+                         provider(panel, fixture, run_id, replay), run_id=run_id).execute()
 
 
 def sample(filename):
@@ -68,7 +76,7 @@ def seed():
         "chat": sample("livestream_chat.csv"),
         "report": simulate({"id": "open-air-comments", "offer": {
             "concept": "Open Air Sessions", "price_eur": 35,
-        }}),
+        }}, replay=True),
     }
 
 

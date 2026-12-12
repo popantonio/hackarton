@@ -1,4 +1,4 @@
-"""Exercise the organizer and fan pages with Chromium, fixture answers and captured email."""
+"""Exercise the organizer and fan pages with Chromium, the choice model and captured email."""
 
 import sqlite3
 from contextlib import closing
@@ -169,5 +169,5 @@ def run_demo():
 
 if __name__ == "__main__":
     run_demo()
-    print("20 accepted rows, 2,000 fixture responses, 5 segments. Duplicate counted once.")
+    print("20 accepted rows, 2,000 simulated responses, 5 segments. Duplicate counted once.")
     print("At the deadline: 120/120 confirmed, 119/120 unsuccessful. Late verification rejected.")

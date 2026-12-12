@@ -27,6 +27,7 @@ class Message:
     source_type: str
     text: str
     timestamp: str | None
+    author_hash: str | None = None
 
 
 @dataclass
@@ -80,19 +81,25 @@ def _headers(row: list[str]) -> list[str]:
     return headers
 
 
-def _parse_row(headers: list[str], row: list[str]) -> Message | str:
-    if not any(field.strip() for field in row):
-        return "Blank message."
-    if len(row) > len(headers):
-        return "Too many fields. Quote messages containing commas."
-    fields = dict(zip(headers, row))
+def _parse_message(fields: dict[str, str]) -> Message | str:
     source = fields.get("source_type", "").strip()
     if source not in SOURCES:
         return "Use comment or livestream_chat for source_type."
     text = _clean(fields.get("text", ""))
     if not text:
         return "Add message text beyond whitespace or contact details."
-    return Message(source, text, _timestamp(fields.get("timestamp", "")))
+    author_hash = fields.get("author_hash") or None
+    if author_hash is not None and not re.fullmatch(r"[0-9a-f]{64}", author_hash):
+        return "Use exactly 64 lowercase hexadecimal characters for author_hash."
+    return Message(source, text, _timestamp(fields.get("timestamp", "")), author_hash)
+
+
+def _parse_row(headers: list[str], row: list[str]) -> Message | str:
+    if not any(field.strip() for field in row):
+        return "Blank message."
+    if len(row) > len(headers):
+        return "Too many fields. Quote messages containing commas."
+    return _parse_message(dict(zip(headers, row)))
 
 
 def _read_csv(stream: io.StringIO) -> ImportResult:

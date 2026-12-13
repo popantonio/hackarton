@@ -89,5 +89,15 @@ class PersonaPanelTests(unittest.TestCase):
         self.assertIsNone(next(iter(read_panel(old)[1].values())).traits)
 
 
+class FanNamedArtistTests(unittest.TestCase):
+    def test_artists_outside_the_profile_count_when_several_fans_name_them(self):
+        messages = [message("Vin doar pentru Travis Scott", ANA), message("Și eu vin pentru Travis Scott", BOGDAN),
+                    message("Abia aștept să-l văd pe Future", CHRIS), message("Am auzit de Azteca", "d" * 64)]
+        panel = build_panel(messages, seed=3, profiles=[p for p in load_profiles() if p["id"] == "beach-please-2026"])
+        named = Counter(a for p in panel["personas"] for a in p["traits"]["mentioned_artists"])
+        self.assertEqual(set(named), {"Travis Scott", "Future"})
+        self.assertEqual({p["segment_id"] for p in panel["personas"] if p["traits"]["mentioned_artists"]}, {"lineup"})
+
+
 if __name__ == "__main__":
     unittest.main()

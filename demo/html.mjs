@@ -1,4 +1,7 @@
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** One decimal for every percentage, so columns line up: 61.5%, 75.0%. */
+export const percent = (value) => value == null ? 'Unavailable' : `${(Math.round(value * 10) / 10).toFixed(1)}%`;
+
 export const escape = (value) => String(value).replace(/[&<>"']/g, (c) => entities[c]);
 
 export function action(path, label) {

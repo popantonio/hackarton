@@ -1,4 +1,4 @@
-import { escape } from './html.mjs';
+import { escape, percent } from './html.mjs';
 import { offerName } from './fixtures.mjs';
 
 const number = new Intl.NumberFormat('en');
@@ -15,7 +15,7 @@ export function overview({ offer, upload, report }) {
     <h2>${escape(offerName(offer))}</h2><p>€${offer.price_eur} ticket · ${escape(upload.name)}</p>
     <p>${overall.support_count} of ${overall.persona_count} simulated responses across ${segments.length} segments.</p></div></section>`;
   return hero + `<div class="metrics">` +
-    metric('Favorable support', display(overall.hype_pct, '%'), `${number.format(overall.favorable_count)} of ${number.format(overall.support_count)} support responses`, '↗', 'lime') +
+    metric('Favorable support', percent(overall.hype_pct), `${number.format(overall.favorable_count)} of ${number.format(overall.support_count)} support responses`, '↗', 'lime') +
     metric('Median willingness to pay', overall.median_wtp_eur == null ? 'Unavailable' : '€' + display(overall.median_wtp_eur), `${number.format(overall.price_count)} stated prices`, '€', 'apricot') +
     metric('Simulated responses', display(overall.support_count), `Across ${segments.length} audience segments`, '≋', 'lilac') + '</div>';
 }
@@ -24,7 +24,7 @@ function bars(segments, field, label) {
   return `<div class="bar-series" aria-label="${label}">${segments.map(row => {
     const value = row[field];
     const track = value == null ? '' : `<i style="width:${value}%"></i>`;
-    return `<div class="bar-row"><span>${escape(row.segment_id)}</span><div class="track">${track}</div><b>${display(value, '%')}</b></div>`;
+    return `<div class="bar-row"><span>${escape(row.segment_id)}</span><div class="track">${track}</div><b>${percent(value)}</b></div>`;
   }).join('')}<div class="axis"><span>0%</span><span>50%</span><span>100%</span></div></div>`;
 }
 

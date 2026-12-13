@@ -8,6 +8,7 @@ import math
 import random
 import re
 from datetime import date
+from statistics import NormalDist
 
 from fan_data.profiles import load_profiles, to_eur
 from fan_data.signals import artists, fold
@@ -15,6 +16,11 @@ from fan_data.signals import artists, fold
 from .contracts import Persona, Scenario
 
 DEFAULT_ANCHOR_EUR = 60.0
+# Before any factor, this share of fans can afford the festival's current price. Fans who comment
+# mostly buy tickets, so the current price sits below most budgets, not at the median.
+BASELINE_WILLING = 0.70
+BUDGET_SPREAD = 0.45        # log-normal sigma of budgets around their median
+MEDIAN_OVER_ANCHOR = math.exp(BUDGET_SPREAD * NormalDist().inv_cdf(BASELINE_WILLING))
 SENSITIVITY = {"high": 0.7, "medium": 1.0, "low": 1.3, "unknown": 1.0}
 ENGAGEMENT = {"casual": 1.0, "repeat": 1.1, "superfan": 1.25}
 FAVORITE_ANNOUNCED = 1.35   # the announcement names an artist this fan mentioned
@@ -103,7 +109,7 @@ class ChoiceModelV2:
     def _draw(self, run_id: str, scenario: Scenario, person: Persona) -> dict:
         # Common random numbers keep comparisons paired across prices, offers and retries.
         rng = random.Random(person.persona_id)
-        budget = self.anchor * rng.lognormvariate(0, 0.45)
+        budget = self.anchor * MEDIAN_OVER_ANCHOR * rng.lognormvariate(0, BUDGET_SPREAD)
         factors = self.budget_factors(scenario, person)
         for value in factors.values():
             budget *= value

@@ -6,6 +6,7 @@ Rules run on folded text: lowercase without diacritics, so 'Prețul e prea scump
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 
 # Segment and focus vocabulary is shared with simulation; the first matching focus wins.
@@ -142,3 +143,62 @@ def artists(text: str, profiles: list[dict]) -> list[str]:
                 if match and (artist["name"] not in found or match.start() < found[artist["name"]]):
                     found[artist["name"]] = match.start()
     return sorted(found, key=found.get)
+
+
+_CAP_WORD = r"[A-ZĂÂÎȘŞȚŢ][\w'’-]*"
+_CAP_RUN = re.compile(rf"{_CAP_WORD}(?:[ \t]+{_CAP_WORD}){{0,3}}")
+_SENTENCE_START = re.compile(r"(?:^|[.!?…:;\n]\s*|[\"“(]\s*)$")
+_NOT_NAME_WORDS = frozenset(
+    "i im i'm a an the we you he she they it my our your his her their this that these those what who why how "
+    "when where which is are was be do does did can could will would should please just only also and or but "
+    "if so yes no ok omg lol wow hey hello hi thanks thank love best great new old next last big news live "
+    "lineup line-up headliner headliners festival fest stage tickets ticket vip ultra general access golden "
+    "circle day days pass camping summer july june august iulie iunie august vara anul eu tu el ea noi voi "
+    "ei ele si sa ca nu da la pe cu din de in un o mai cine cand unde ce cum de-ce care am ai are avem aveti "
+    "sunt e este va vin vine merg mergem hai abia sper vrem vreau doar toata toti ne te ma ii iti salut "
+    "buna mersi multumim gata asa bravo super top artistii artistul biletul biletele pretul eur ron lei"
+    .split())
+
+
+def fan_names(texts_by_author: Iterable[list[str]], exclude: Iterable[str] = (), min_authors: int = 2) -> list[str]:
+    """Capitalized names that at least min_authors different authors write, most mentioned first.
+
+    A name of one word must appear at least once mid-sentence, so capitalized sentence openers do
+    not count. Common words and the excluded words (festival names, places) are trimmed off.
+    """
+    skip = _NOT_NAME_WORDS | {fold(word) for word in exclude}
+    authors_by_name: dict[str, set[int]] = {}
+    shown: dict[str, str] = {}
+    mid_sentence: set[str] = set()
+    inside: set[str] = set()
+    for author, texts in enumerate(texts_by_author):
+        for text in texts:
+            for match in _CAP_RUN.finditer(text):
+                words = match[0].split()
+                offset = match.start()
+                while words and fold(words[0]) in skip:
+                    offset = text.index(words[0], offset) + len(words[0])
+                    words.pop(0)
+                while words and fold(words[-1]) in skip:
+                    words.pop()
+                if not words:
+                    continue
+                opens = bool(_SENTENCE_START.search(text[:text.index(words[0], offset)]))
+                # A sentence may open with a verb before the name: "Bring Travis Scott".
+                for candidate in (words, words[1:]) if opens and len(words) > 1 else (words,):
+                    if any(fold(word) in skip for word in candidate) or len(candidate[0]) < 2:
+                        continue
+                    key = fold(" ".join(candidate))
+                    shown.setdefault(key, " ".join(candidate))
+                    authors_by_name.setdefault(key, set()).add(author)
+                    if len(candidate) > 1 or not opens:
+                        mid_sentence.add(key)
+                    if not opens:
+                        inside.add(key)
+    kept = {key for key, who in authors_by_name.items() if len(who) >= min_authors and key in mid_sentence}
+    # "Bring Travis Scott" opens a sentence with a verb: keep "Travis Scott". "Lil Uzi Vert" also
+    # appears mid-sentence, so it stays whole and "Uzi Vert" goes.
+    for longer in sorted(kept, key=len, reverse=True):
+        for shorter in [k for k in kept if longer in kept and longer.endswith(" " + k)]:
+            kept.discard(shorter if longer in inside else longer)
+    return [shown[key] for key in sorted(kept, key=lambda key: (-len(authors_by_name[key]), key))]

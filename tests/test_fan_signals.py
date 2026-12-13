@@ -1,7 +1,7 @@
 import unittest
 
 from fan_data.profiles import load_profiles
-from fan_data.signals import artists, fold, interests, language, price_sentiment, prices, topic
+from fan_data.signals import artists, fan_names, fold, interests, language, price_sentiment, prices, topic
 
 RATE = 5.3497
 
@@ -73,6 +73,25 @@ class ArtistTests(unittest.TestCase):
         self.assertEqual(artists("MGL a rupt scena", profiles), ["M.G.L."])
         self.assertEqual(artists("Futures and tylas", profiles), [])
         self.assertEqual(fold("Ţară, ŞI, ăîâ"), "tara, si, aia")
+
+
+class FanNameTests(unittest.TestCase):
+    def test_names_several_fans_write_are_found_most_mentioned_first(self):
+        authors = [
+            ["Vin doar pentru Travis Scott", "Travis Scott și Lil Uzi Vert, nu se poate"],
+            ["Bring Travis Scott please", "Cine vine pentru Gunna?"],
+            ["Lil Uzi Vert la Costinești!!!", "Am luat Ultra VIP la Beach, Please!"],
+            ["Ce zici de Gunna anul ăsta?", "Am luat Ultra VIP"],
+            ["Travis Scott e preferatul meu", "Only one fan likes Azteca"],
+        ]
+        self.assertEqual(fan_names(authors, exclude=["Beach", "Please", "Costinești"]),
+                         ["Travis Scott", "Gunna", "Lil Uzi Vert"])
+
+    def test_sentence_openers_and_lone_mentions_are_not_names(self):
+        authors = [["Abia aștept vara", "Sunetul e top"], ["Abia aștept!", "Sunetul a fost prea încet"],
+                   ["Merită banii"], ["Merită fiecare leu"]]
+        self.assertEqual(fan_names(authors), [])
+        self.assertEqual(fan_names([["I love Azteca"], ["Azteca rules"]], min_authors=3), [])
 
 
 if __name__ == "__main__":
